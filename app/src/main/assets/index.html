@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>NOVA Aegis Trading Intelligence</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#26364c;--txt:#e8eef7;--muted:#91a2b8;--green:#29d391;--red:#ff6878;--yellow:#f5c451;--blue:#65a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 15px 12px;background:#101a2a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 4px;font-weight:750} .sub{color:var(--muted);font-size:11px}
+.wrap{padding:12px;max-width:900px;margin:auto}.banner{padding:10px 12px;border:1px solid #5d4c23;background:#302817;border-radius:12px;color:#f7d98b;font-size:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px}.stat small{color:var(--muted);display:block;font-size:11px}.stat strong{font-size:19px;display:block;margin-top:4px}
+.panel{margin-top:10px}.panel h2{font-size:14px;margin:0 0 10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button,select,input{background:var(--panel2);color:var(--txt);border:1px solid #344860;border-radius:9px;padding:10px;font:inherit}
+button{font-weight:650;cursor:pointer}button.primary{background:#1e6c58;border-color:#268c70}button:disabled{opacity:.5}
+.pills{display:flex;gap:6px;overflow:auto;margin:10px 0}.pill{white-space:nowrap;padding:7px 11px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:12px}.pill.active{color:white;border-color:var(--blue);background:#1b3452}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}.muted{color:var(--muted)}
+.agent{padding:9px 0;border-bottom:1px solid var(--line)}.agent:last-child{border:0}.agent b{font-size:12px}.agent p{margin:3px 0 0;color:var(--muted);font-size:11px}
+.log{max-height:180px;overflow:auto;font:11px ui-monospace,monospace;color:#b8c7d9;line-height:1.6}
+.tag{font-size:10px;padding:3px 6px;border-radius:6px;background:#23364d;color:#bcd4f2}
+input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align:center;padding:18px 4px}
+.hidden{display:none}.section{display:none}.section.active{display:block}
+.position-list{display:flex;flex-direction:column;gap:7px;max-height:440px;overflow:auto}
+.position-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.position-card summary{list-style:none;cursor:pointer}.position-card summary::-webkit-details-marker{display:none}
+.pos-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12px}
+.pos-symbol{font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pos-entry-value,.pos-pnl{font-weight:700;font-variant-numeric:tabular-nums}.pos-second{display:flex;gap:14px;color:var(--muted);font-size:10px;margin-top:5px;font-variant-numeric:tabular-nums}
+.pos-details{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;font-size:11px}.pos-details span{color:var(--muted)}
+.audit-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}.audit-item{padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:11px}.audit-item small{display:block;color:var(--muted);margin-top:3px}.audit-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.audit-metrics>div{background:var(--panel2);border:1px solid var(--line);padding:8px;border-radius:9px}.audit-metrics b{display:block;font-size:17px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>NOVA Aegis Trading Intelligence</h1><div class="sub">Android Dual-Mode Edition · Paper engine + Binance read-only preflight</div></header>
+<div class="wrap">
+<div class="banner"><b>PAPER ENGINE SAFETY LOCK:</b> Paper engine only. Micro Live tab is read-only preflight; no live orders, wallet or withdrawals. No fixed open-position count; available paper capital and per-entry safety checks still apply. CEX entries are capped at $50 each; DEX entries are capped at $10 each.</div>
+<div class="grid">
+ <div class="stat"><small>CEX engine</small><strong id="cexState">Starting…</strong></div>
+ <div class="stat"><small>DEX engine</small><strong id="dexState">Ready</strong></div>
+ <div class="stat"><small>Paper equity</small><strong id="equity">$10,000.00</strong></div>
+ <div class="stat"><small>Open positions</small><strong id="openCount">0</strong></div>
+</div>
+<div class="pills">
+ <button class="pill active" data-tab="overview">Overview</button><button class="pill" data-tab="cex">CEX Engine</button><button class="pill" data-tab="dex">DEX Engine</button><button class="pill" data-tab="agents">AI Agents</button><button class="pill" data-tab="risk">Risk & History</button><button class="pill" data-tab="closed">Closed Positions</button><button class="pill" data-tab="audit">Lifecycle Audit</button><button class="pill" data-tab="live">Micro Live Setup</button>
+</div>
+<section id="overview" class="section active">
+ <div class="panel"><div class="row between"><h2>Engine controls</h2><span class="tag">PAPER ONLY</span></div>
+ <div class="row"><button class="primary" id="scanBtn">Scan markets now</button><button id="autoBtn">Start auto-scan</button><button id="pauseBtn">Pause</button></div>
+ <div class="row" style="margin-top:10px"><label class="muted">Paper starting balance $</label><input id="starting" type="number" min="10" max="100000" value="10000"><label class="muted">CEX risk / trade %</label><input id="riskPct" type="number" min=".25" max="5" step=".25" value="1"></div><p class="muted" style="font-size:11px;margin:8px 0 0">CEX position size: maximum $50 per entry (risk sizing and available balance may make it smaller). DEX position size: maximum $10 per entry. CEX: SL 3.5%, TP1/2/3 at 2%/4%/6%, 2% trailing. DEX: SL 8%, TP1/2/3 at 5%/10%/15%, 5% trailing.</p>
+ <p class="muted" style="font-size:11px;margin-bottom:0">Auto-scan interval: 60 seconds. Every qualified candidate can be opened in the same scan, subject to available paper balance, duplicate-position checks, liquidity and confidence safeguards.</p></div>
+ <div class="panel"><h2>Best current opportunities</h2><div id="bestSignals" class="muted">Waiting for first scan…</div></div>
+ <div class="panel"><h2>Open paper positions</h2><div id="positions">No open positions.</div></div>
+</section>
+<section id="cex" class="section"><div class="panel"><div class="row between"><h2>Binance Spot CEX scanner</h2><span class="tag">Independent engine</span></div><div class="muted" style="font-size:11px;margin-bottom:8px">USDT spot markets · top gainers filtered by liquidity, momentum and risk checks.</div><div id="cexTable" class="muted">Connecting to Binance public market data…</div></div></section>
+<section id="dex" class="section"><div class="panel"><div class="row between"><h2>DEX discovery engine</h2><span class="tag">Independent engine</span></div><div class="muted" style="font-size:11px;margin-bottom:8px">Discoveries from DexScreener public token profiles. Pair-level liquidity and activity are checked separately from CEX logic.</div><div id="dexTable" class="muted">Waiting for DEX scan…</div></div></section>
+<section id="agents" class="section"><div class="panel"><h2>Collaborating intelligence agents</h2><div id="agentsList"></div><div class="agent"><b>Risk Guardian — independent veto authority</b><p>Can block entries for insufficient liquidity, invalid prices, duplicate open positions or insufficient available paper funds. There is no fixed maximum-open-trades count. It does not generate bullish signals.</p></div></div></section>
+<section id="risk" class="section"><div class="panel"><h2>Risk Guardian settings</h2><p class="muted" style="font-size:11px">Hard safeguards apply to simulated entries.</p><div class="row"><label>No fixed open-position cap</label><span class="tag">Capital &amp; risk checks remain active</span><label>Min confidence</label><select id="minScore"><option value="65">65%</option><option value="70" selected>70%</option><option value="75">75%</option><option value="80">80%</option></select></div><p class="muted" style="font-size:11px">CEX maximum per entry: $50. DEX maximum per entry: $10. Existing stop-loss, take-profit and trailing rules are unchanged.</p><div class="row" style="margin-top:10px"><button id="resetBtn">Reset paper account</button><button id="exportBtn">Export report</button></div></div>
+ <div class="panel"><h2>Engine event log</h2><div id="logs" class="log">Booting engine…</div></div></section>
+<section id="closed" class="section">
+ <div class="panel"><div class="row between"><h2>Closed Positions / Trade History</h2><span class="tag" id="closedCount">0 closed</span></div>
+ <p class="muted" style="font-size:11px;margin-top:0">Completed paper trades are retained here with entry, exit, realized P/L, closing reason and timestamps. Partial take-profit events remain attached to the final trade record.</p>
+ <div id="history">No closed trades yet.</div></div>
+</section>
+<section id="audit" class="section">
+ <div class="panel"><div class="row between"><h2>Position Lifecycle Audit &amp; Recovery</h2><span class="tag" id="auditStatus">MONITORING</span></div>
+ <p class="muted" style="font-size:11px;margin-top:0">Permanent event trail for entries, rejected candidates, partial exits, exit triggers, completed closures, restores and reconciliation. Missing positions without a recorded terminal event are recovered from their last saved entry snapshot when possible.</p>
+ <div class="audit-metrics"><div><span class="muted">Events</span><b id="auditEvents">0</b></div><div><span class="muted">Unresolved IDs</span><b id="auditUnresolved">0</b></div><div><span class="muted">Recovered</span><b id="auditRecovered">0</b></div></div>
+ <div class="row" style="margin-top:9px"><button id="reconcileBtn">Reconcile positions now</button><button id="exportAuditBtn">Export audit log</button></div>
+ <div id="auditSummary" class="muted" style="font-size:11px;margin:9px 0">No reconciliation performed yet.</div>
+ <div id="auditTimeline" class="audit-list">No lifecycle events yet.</div></div>
+ <div class="panel" style="margin-top:10px">
+  <div class="row between"><h2>Engine Storage Management</h2><span class="tag">SAFE CLEANUP</span></div>
+  <p class="muted" style="font-size:11px">Clear completed paper-trade history, old engine event logs and temporary market-scan data to reclaim on-device storage. Open paper positions, their recovery events, account balance, risk settings, authorised trade limits and encrypted Binance credentials are preserved. Exchange-side records are never deleted.</p>
+  <div class="row"><button id="clearEngineHistoryBtn" class="danger">Clear completed history &amp; engine logs</button></div>
+  <div id="clearEngineHistoryStatus" class="muted" role="status" style="font-size:11px;margin-top:8px">Nothing has been cleared.</div>
+ </div>
+</section>
+<section id="live" class="section">
+ <div class="panel">
+  <div class="row between"><h2>Micro Live — Safety Preflight</h2><span class="tag">LIVE EXECUTION LOCKED</span></div>
+  <div class="banner" style="margin:8px 0"><b>Important:</b> This build does not place real orders or create a wallet. It only verifies a Binance API connection using a read-only key. Live execution stays locked until a secure execution service, treasury custody and recovery controls are implemented and independently tested.</div>
+  <div class="grid" style="margin:10px 0">
+   <div class="stat"><small>Initial pilot budget</small><strong>$10.00</strong></div>
+   <div class="stat"><small>Live CEX max / trade</small><strong id="liveCexLimitDisplay">$2.00</strong></div>
+   <div class="stat"><small>Live DEX max / trade</small><strong id="liveDexLimitDisplay">$1.00</strong></div>
+   <div class="stat"><small>Live order status</small><strong class="warn">DISABLED</strong></div>
+  </div>
+  <div class="panel" style="margin:10px 0;background:rgba(255,255,255,.025)">
+   <h3 style="margin:0 0 6px">Adjustable live trade authorisation</h3>
+   <p class="muted" style="font-size:11px;margin:0 0 10px">Set separate maximum amounts for future live CEX and DEX orders. Defaults are $2 and $1. Saving requires confirmation and is stored on this device.</p>
+   <div class="grid">
+    <div><label class="muted" for="liveCexLimitInput">CEX maximum per trade (USD)</label><input id="liveCexLimitInput" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01" value="2.00" style="width:100%;margin-top:5px"></div>
+    <div><label class="muted" for="liveDexLimitInput">DEX maximum per trade (USD)</label><input id="liveDexLimitInput" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01" value="1.00" style="width:100%;margin-top:5px"></div>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="primary" id="saveLiveLimitsBtn">Save authorised limits</button></div>
+   <div id="liveLimitsStatus" class="muted" role="status" style="font-size:11px;margin-top:8px">Default limits active: CEX $2.00 · DEX $1.00.</div>
+  </div>
+  <p class="muted" style="font-size:11px">Native Android connector: requests and HMAC signing run on-device. Optional credential saving uses AES-GCM encryption with an Android Keystore key. Use a dedicated read-only API key; keep Spot trading, withdrawals, Futures and Margin disabled. Order lookup is read-only. Live order placement remains disabled.</p>
+  <label class="muted" for="binanceKey">Binance API Key</label><input id="binanceKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin:5px 0 10px" placeholder="Paste Binance read-only API key">
+  <label class="muted" for="binanceSecret">Binance API Secret</label><input id="binanceSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin:5px 0 10px" placeholder="Paste Binance API Secret">
+  <label class="muted" style="display:block;margin:6px 0"><input id="saveBinanceCredentials" type="checkbox"> Save credentials encrypted on this Android device</label>
+  <div class="row"><button id="publicTestBtn">Test public Binance data</button><button class="primary" id="binanceTestBtn">Connect &amp; Test Read-only</button><button id="clearBinanceBtn">Disconnect / Clear</button></div>
+  <div style="border-top:1px solid #334155;margin-top:12px;padding-top:10px"><b>Read-only order status lookup</b><div class="grid" style="margin-top:6px"><input id="orderSymbol" placeholder="Symbol e.g. BTCUSDT" autocapitalize="characters"><input id="orderId" placeholder="Binance order ID" inputmode="numeric"></div><button id="orderStatusBtn" style="margin-top:8px">Retrieve order status</button><div id="orderStatusResult" class="muted" style="font-size:12px;margin-top:8px"></div></div>
+  <div id="binancePreflightStatus" class="muted" style="font-size:12px;margin-top:10px">Public data has not been tested. Private account is not connected. API Secret is used in memory for the direct test only.</div>
+  <div id="binanceAccountInfo" style="font-size:12px;margin-top:8px"></div>
+ </div>
+ <div class="panel"><h2>Execution safeguards for the next stage</h2>
+  <ul class="muted" style="font-size:12px;line-height:1.6;padding-left:18px">
+   <li>Dedicated Binance Spot allocation; withdrawals and universal transfers remain disabled.</li>
+   <li>Saved CEX and DEX per-trade authorisation limits are intended to be hard-enforced by a future live execution service. This build has no live order route, so it cannot place or enforce live orders.</li>
+   <li>Stop All blocks new entries while continuing position monitoring.</li>
+   <li>Close All stops entries, cancels pending entries, attempts exits and verifies exchange fills.</li>
+   <li>Individual close, durable order/fill reconciliation and no silent position removal.</li>
+   <li>Engine-owned wallet and DEX execution remain disabled until local key custody, backup and transaction signing are safely implemented.</li>
+  </ul>
+ </div>
+</section>
+<div class="foot">NOVA Aegis · Responsive scan scheduler · Async native market-data connector · Android Keystore encrypted credentials · Live orders disabled</div>
+</div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const DEFAULT_BALANCE=10000;
+const state={running:false,timer:null,scanInFlight:false,scanRequested:false,cex:[],dex:[],positions:[],history:[],audit:[],logs:[],balance:DEFAULT_BALANCE,initial:DEFAULT_BALANCE,lastScan:0,recovered:0,unresolved:0,liveLimits:{cex:2,dex:1}};
+let auditRenderQueued=false;
+function scheduleAuditRender(){if(auditRenderQueued)return;auditRenderQueued=true;requestAnimationFrame(()=>{auditRenderQueued=false;renderAudit()})}
+const agentNames=[
+["Market Scout","Finds active markets and filters out inactive or unsuitable candidates."],
+["Quant Analyst","Scores momentum, price change and short-term trend consistency."],
+["Liquidity Analyst","Checks quote volume, liquidity depth proxies and abnormal activity."],
+["Intelligence Analyst","Flags suspicious listings, extreme moves and low-quality market data."],
+["Bull Researcher","Builds the strongest evidence supporting a potential entry."],
+["Bear Researcher","Challenges entries using reversal, volatility and downside evidence."],
+["Strategy Director","Combines agent findings into BUY, SELL, HOLD or WAIT decisions."]
+];
+const safe=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function log(s){state.logs.unshift(new Date().toLocaleTimeString()+"  "+s);state.logs=state.logs.slice(0,80);$("logs").textContent=state.logs.join("\n")}
+function auditEvent(type,p,details={}){
+ const ev={eventId:"EVT-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),ts:Date.now(),type,positionId:p?.id||details.positionId||"",venue:p?.venue||details.venue||"",symbol:p?.symbol||details.symbol||"",details};
+ if(p&&["POSITION_OPENED","POSITION_IMPORTED","PARTIAL_CLOSE"].includes(type))ev.snapshot=JSON.parse(JSON.stringify(p));
+ state.audit.unshift(ev);if(state.audit.length>2000){for(let i=state.audit.length-1;i>=0&&state.audit.length>2000;i--){if(!["POSITION_OPENED","POSITION_IMPORTED","PARTIAL_CLOSE","POSITION_CLOSED","POSITION_CANCELLED","POSITION_RECOVERED"].includes(state.audit[i].type))state.audit.splice(i,1);}}
+ scheduleAuditRender();return ev;
+}
+function persist(){try{const payload={positions:state.positions,history:state.history,audit:state.audit,balance:state.balance,initial:state.initial,configVersion:3};localStorage.setItem("aati_state_v1",JSON.stringify(payload));localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(e){log("CRITICAL: persistence failed; audit/account data may not survive reload: "+e.message);auditEvent("PERSISTENCE_FAILED",null,{message:e.message});try{localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(_){}}scheduleAuditRender();}
+function restore(){
+ try{
+  const x=JSON.parse(localStorage.getItem("aati_state_v1")||"null");
+  const savedAudit=JSON.parse(localStorage.getItem("aati_audit_v1")||"[]");
+  state.audit=Array.isArray(x?.audit)?x.audit:(Array.isArray(savedAudit)?savedAudit:[]);
+  if(x){
+   state.positions=Array.isArray(x.positions)?x.positions.map(p=>({...p,id:p.id||("AATI-RESTORED-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)),originalQty:Number(p.originalQty)||Number(p.qty)||0,investedRemaining:Number.isFinite(Number(p.investedRemaining))?Number(p.investedRemaining):Number(p.invested)||0,highestPrice:Number(p.highestPrice)||Number(p.entry)||0,trailingActive:!!p.trailingActive,trailPct:Number(p.trailPct)||(p.venue==="DEX"?5:2),tpPercents:Array.isArray(p.tpPercents)?p.tpPercents:(p.venue==="DEX"?[5,10,15]:[2,4,6]),tpStage:Number(p.tpStage)||0,realizedPnl:Number(p.realizedPnl)||0})):[];
+   state.history=Array.isArray(x.history)?x.history:[];state.balance=Number.isFinite(Number(x.balance))?Number(x.balance):DEFAULT_BALANCE;state.initial=Number.isFinite(Number(x.initial))?Number(x.initial):DEFAULT_BALANCE;
+   if(Number(x.configVersion||1)<2&&state.initial<DEFAULT_BALANCE){const topUp=DEFAULT_BALANCE-state.initial;state.balance+=topUp;state.initial=DEFAULT_BALANCE;log("Paper test account topped up to $10,000; existing paper positions and history preserved.");}
+  }
+  const knownOpened=new Set(state.audit.filter(e=>["POSITION_OPENED","POSITION_IMPORTED"].includes(e.type)).map(e=>e.positionId));
+  for(const p of state.positions){if(!knownOpened.has(p.id))auditEvent("POSITION_IMPORTED",p,{reason:"Existing Build 4 open position imported; earlier lifecycle events were not available."});}
+  const active=new Set(state.positions.map(p=>p.id));
+  const terminal=new Set(state.audit.filter(e=>["POSITION_CLOSED","POSITION_CANCELLED","POSITION_REMOVED_WITH_REASON"].includes(e.type)).map(e=>e.positionId));
+  const snapshots=new Map();for(const e of state.audit){if(["POSITION_OPENED","POSITION_IMPORTED","PARTIAL_CLOSE"].includes(e.type)&&e.positionId&&e.snapshot&&!snapshots.has(e.positionId))snapshots.set(e.positionId,e.snapshot)}
+  let restored=0,unresolved=0;
+  for(const [id,snap] of snapshots){if(!active.has(id)&&!terminal.has(id)){const recovered={...snap};state.positions.push(recovered);active.add(id);restored++;auditEvent("POSITION_RECOVERED",recovered,{reason:"Open event existed but active position was missing during restore."});}}
+  for(const e of state.audit){if(["POSITION_OPENED","POSITION_IMPORTED"].includes(e.type)&&!terminal.has(e.positionId)&&!active.has(e.positionId))unresolved++;}
+  state.recovered=restored;state.unresolved=unresolved;
+  if(restored)log("RECOVERY: restored "+restored+" missing open position(s) from lifecycle snapshots.");
+  auditEvent("APP_RESTORED",null,{openPositions:state.positions.length,history:state.history.length,recovered:restored,unresolved});
+  persist();
+ }catch(e){log("CRITICAL: restore/reconciliation error: "+e.message);auditEvent("RESTORE_FAILED",null,{message:e.message});}
+}
+function money(n){return "$"+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4})}
+function pct(n){return (Number(n)||0).toFixed(2)+"%"}
+function renderAgents(){ $("agentsList").innerHTML=agentNames.map((a,i)=>`<div class="agent"><b>${i+1}. ${a[0]}</b><p>${a[1]}</p></div>`).join("")}
+function scoreCex(t){
+ const ch=Number(t.priceChangePercent)||0, vol=Number(t.quoteVolume)||0, count=Number(t.count)||0;
+ const momentum=Math.max(0,Math.min(35, ch*2.2+12));
+ const liquidity=Math.max(0,Math.min(25, Math.log10(Math.max(vol,1))*3.1-5));
+ const activity=Math.max(0,Math.min(15,Math.log10(Math.max(count,1))*3.5-5));
+ const reversal=ch>18?18:ch>12?10:ch<0?12:0;
+ const score=Math.max(0,Math.min(100,35+momentum+liquidity+activity-reversal));
+ const decision=score>=Number($("minScore").value)&&ch>0&&ch<15&&vol>=1000000?"BUY":"WAIT";
+ return {...t,score,decision,reason:ch>18?"Pump extension risk":vol<1000000?"Insufficient quote volume":ch<0?"Negative momentum":"Score / risk filter"};
+}
+async function fetchCex(){
+ $("cexState").textContent="Connecting…";
+ try{
+  const r=await binancePublicFetch("/api/v3/ticker/24hr");
+  if(!r.ok)throw new Error("Binance HTTP "+r.status);
+  const all=await r.json();
+  state.cex=all.filter(x=>x.symbol.endsWith("USDT")&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).map(scoreCex).sort((a,b)=>b.score-a.score).slice(0,30);
+  $("cexState").textContent="Connected";$("cexState").className="good";
+  log("CEX scan received "+all.length+" Binance ticker records.");
+ }catch(e){$("cexState").textContent="Unavailable";$("cexState").className="bad";log("CEX connection failed: "+e.message)}
+ renderCex();
+}
+function renderCex(){
+ if(!state.cex.length){$("cexTable").textContent="No CEX data yet. Check connection and retry.";return}
+ $("cexTable").innerHTML=`<table><thead><tr><th>Pair</th><th class="num">24h</th><th class="num">Score</th><th>Decision</th></tr></thead><tbody>${state.cex.slice(0,20).map(t=>`<tr><td>${safe(t.symbol)}</td><td class="num ${t.priceChangePercent>=0?"good":"bad"}">${pct(t.priceChangePercent)}</td><td class="num">${t.score.toFixed(0)}</td><td class="${t.decision==="BUY"?"good":"muted"}">${t.decision}</td></tr>`).join("")}</tbody></table>`;
+}
+async function mapLimit(items,limit,worker){const out=new Array(items.length);let next=0;async function run(){while(true){const i=next++;if(i>=items.length)return;try{out[i]=await worker(items[i],i)}catch(_){out[i]=null}}}await Promise.all(Array.from({length:Math.min(limit,items.length)},run));return out}
+async function fetchDex(){
+ $("dexState").textContent="Scanning…";
+ try{
+  const r=await aatiFetch("https://api.dexscreener.com/token-profiles/latest/v1",{cache:"no-store"});
+  if(!r.ok)throw new Error("DexScreener HTTP "+r.status);
+  const profiles=await r.json();
+  const picks=(Array.isArray(profiles)?profiles:[]).slice(0,12);
+  const pairs=await mapLimit(picks,4,async p=>{
+   try{const q=await aatiFetch("https://api.dexscreener.com/token-pairs/v1/"+encodeURIComponent(p.chainId)+"/"+encodeURIComponent(p.tokenAddress));if(!q.ok)return null;const a=await q.json();return Array.isArray(a)?a.sort((x,y)=>(Number(y.liquidity?.usd)||0)-(Number(x.liquidity?.usd)||0))[0]:null}catch(e){return null}
+  });
+  state.dex=pairs.filter(Boolean).map(p=>{
+   const ch=Number(p.priceChange?.h1)||0,liq=Number(p.liquidity?.usd)||0,vol=Number(p.volume?.h24)||0,tx=Number(p.txns?.h1?.buys||0)+Number(p.txns?.h1?.sells||0);
+   const score=Math.max(0,Math.min(100,30+Math.min(25,Math.log10(Math.max(liq,1))*4)+Math.min(20,Math.log10(Math.max(vol,1))*3)+(ch>0?Math.min(20,ch):Math.max(-20,ch))- (ch>35?25:0)));
+   const decision=score>=Number($("minScore").value)&&liq>=50000&&vol>=50000&&ch>0&&ch<30?"BUY":"WAIT";
+   return {symbol:p.baseToken?.symbol||"TOKEN",chain:p.chainId,pair:p.pairAddress,url:p.url,price:p.priceUsd,change:ch,liq,vol,score,decision,reason:liq<50000?"Low liquidity":ch>35?"Pump extension risk":"Risk / score filter"};
+  }).sort((a,b)=>b.score-a.score);
+  $("dexState").textContent="Connected";$("dexState").className="good";log("DEX discovery checked "+picks.length+" recent token profiles.");
+ }catch(e){$("dexState").textContent="Unavailable";$("dexState").className="bad";log("DEX connection failed: "+e.message)}
+ renderDex();
+}
+function renderDex(){
+ if(!state.dex.length){$("dexTable").textContent="No DEX pairs returned. Provider access or network may be unavailable.";return}
+ $("dexTable").innerHTML=`<table><thead><tr><th>Token / chain</th><th class="num">1h</th><th class="num">Liquidity</th><th>Decision</th></tr></thead><tbody>${state.dex.slice(0,15).map(t=>`<tr><td>${safe(t.symbol)} <span class="muted">${safe(t.chain)}</span></td><td class="num ${t.change>=0?"good":"bad"}">${pct(t.change)}</td><td class="num">${money(t.liq)}</td><td class="${t.decision==="BUY"?"good":"muted"}">${t.decision}</td></tr>`).join("")}</tbody></table>`;
+}
+function riskCheck(item,venue){
+ const min=Number($("minScore").value);
+ if(item.score<min)return "Below confidence threshold";
+ const positionKey=venue+":"+(venue==="DEX"?(item.pair||item.symbol):item.symbol);
+ if(state.positions.some(p=>p.key===positionKey||(p.venue===venue&&p.symbol===item.symbol&&(!p.pair||p.pair===(item.pair||"")))))return "Position already open";
+ if(venue==="CEX"&&Number(item.quoteVolume)<1000000)return "CEX volume below safety floor";
+ if(venue==="DEX"&&Number(item.liq)<50000)return "DEX liquidity below safety floor";
+ return "";
+}
+function maybeEnter(){
+ const candidates=[...state.cex.filter(x=>x.decision==="BUY").map(x=>({...x,symbol:x.symbol,venue:"CEX",price:Number(x.lastPrice)})),...state.dex.filter(x=>x.decision==="BUY").map(x=>({...x,venue:"DEX",price:Number(x.price)}))].sort((a,b)=>b.score-a.score);
+ let opened=0,duplicates=0,riskBlocked=0,fundsBlocked=0;
+ for(const x of candidates){
+  const fail=riskCheck(x,x.venue);if(fail){if(fail==="Position already open")duplicates++;else riskBlocked++;if(fail!=="Position already open")auditEvent("ENTRY_REJECTED",null,{venue:x.venue,symbol:x.symbol,reason:fail,score:x.score});continue;}
+  if(!Number.isFinite(x.price)||x.price<=0){auditEvent("ENTRY_REJECTED",null,{venue:x.venue,symbol:x.symbol,reason:"Invalid entry price",score:x.score});continue;}
+  const available=state.balance;
+  const riskPct=Math.max(.25,Math.min(5,Number($("riskPct").value)||1));
+  const allocation=x.venue==="DEX"?Math.min(10,available):Math.min(50,available*.2,available*riskPct/100*4);
+  if(!Number.isFinite(allocation)||allocation<1){fundsBlocked++;auditEvent("ENTRY_REJECTED",null,{venue:x.venue,symbol:x.symbol,reason:"Insufficient available paper funds",score:x.score});continue;}
+  const stopPct=x.venue==="DEX"?8:3.5;
+  const tpPercents=x.venue==="DEX"?[5,10,15]:[2,4,6];
+  const trailPct=x.venue==="DEX"?5:2;
+  const positionKey=x.venue+":"+(x.venue==="DEX"?(x.pair||x.symbol):x.symbol);
+  state.positions.push({id:"AATI-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),key:positionKey,venue:x.venue,symbol:x.symbol,chain:x.chain||"",pair:x.pair||"",entry:x.price,qty:allocation/x.price,originalQty:allocation/x.price,invested:allocation,investedRemaining:allocation,stop:x.price*(1-stopPct/100),initialStop:x.price*(1-stopPct/100),highestPrice:x.price,trailingStop:null,trailingActive:false,trailPct,tpPercents,tpStage:0,realizedPnl:0,score:x.score,opened:Date.now(),url:x.url||""});
+  const openedPosition=state.positions[state.positions.length-1];auditEvent("POSITION_OPENED",openedPosition,{allocation,score:x.score,venue:x.venue,entry:x.price});
+  state.balance-=allocation;opened++;log("Risk Guardian approved paper entry: "+x.venue+" "+x.symbol+" · "+money(allocation)+" · "+x.score.toFixed(0)+" score.");
+ }
+ if(opened||duplicates||riskBlocked||fundsBlocked)log("Entry cycle: "+opened+" opened; "+duplicates+" already open; "+riskBlocked+" risk-filtered; "+fundsBlocked+" skipped for available-funds limit.");
+ persist();renderPositions();renderStats();
+}
+async function updatePositions(){
+ for(const p of [...state.positions]){
+  let price=null;
+  try{
+   if(p.venue==="CEX"){const r=await binancePublicFetch("/api/v3/ticker/price?symbol="+encodeURIComponent(p.symbol));if(r.ok)price=Number((await r.json()).price)}
+   else {if((!p.chain||!p.pair)){const matched=state.dex.find(x=>x.symbol===p.symbol);if(matched){p.chain=matched.chain;p.pair=matched.pair}}if(p.chain&&p.pair){const r=await aatiFetch("https://api.dexscreener.com/latest/dex/pairs/"+encodeURIComponent(p.chain)+"/"+encodeURIComponent(p.pair),{cache:"no-store"});if(r.ok){const d=await r.json();price=Number(d.pair?.priceUsd||d.pairs?.[0]?.priceUsd)}}}
+  }catch(e){}
+  if(!price||!Number.isFinite(price)||price<=0)continue;
+  p.last=price;p.highestPrice=Math.max(Number(p.highestPrice)||p.entry,price);
+  const fractions=[.30,.30,.20];
+  while(p.tpStage<3&&price>=p.entry*(1+p.tpPercents[p.tpStage]/100)){
+   const stage=p.tpStage,qtyToClose=stage===2?p.qty:Math.min(p.qty,p.originalQty*fractions[stage]);
+   if(qtyToClose<=0)break;
+   const partialRealized=(price-p.entry)*qtyToClose;state.balance+=qtyToClose*price;p.realizedPnl+=partialRealized;p.qty-=qtyToClose;p.investedRemaining=Math.max(0,p.investedRemaining-p.entry*qtyToClose);p.tpStage++;auditEvent("PARTIAL_CLOSE",p,{reason:"TP"+(stage+1),price,quantity:qtyToClose,realizedPnl:partialRealized,remainingQty:p.qty});
+   log(p.symbol+" TP"+(stage+1)+" reached · closed "+(stage===2?"all remaining size":Math.round(fractions[stage]*100)+"% of original size")+".");
+   if(stage===0){p.trailingActive=true;p.stop=Math.max(p.stop,p.entry);log(p.symbol+" stop moved to break-even after TP1.")}
+  }
+  if(p.trailingActive){const nextTrail=p.highestPrice*(1-p.trailPct/100);p.trailingStop=Math.max(Number(p.trailingStop)||0,nextTrail);p.stop=Math.max(p.stop,p.trailingStop)}
+  p.pnl=(price-p.entry)*p.qty;
+  if(p.qty<=p.originalQty*0.000001){
+   auditEvent("EXIT_TRIGGERED",p,{reason:"TP3",price});state.positions=state.positions.filter(x=>x!==p);state.history.unshift({...p,id:p.id||("AATI-CLOSED-"+Date.now().toString(36)),exit:price,closed:Date.now(),realized:p.realizedPnl,reason:"Take-profit targets completed (TP3 closed remaining size)",closeType:"take_profit"});auditEvent("POSITION_CLOSED",p,{reason:"TP3",exit:price,realizedPnl:p.realizedPnl});log("Paper position fully closed through take-profit targets: "+p.symbol);continue;
+  }
+  if(price<=p.stop){
+   state.balance+=p.qty*price;
+   const totalRealized=p.realizedPnl+(price-p.entry)*p.qty;
+   const reason=p.trailingActive?"Trailing stop":"Stop loss";auditEvent("EXIT_TRIGGERED",p,{reason,price,stop:p.stop});
+   state.history.unshift({...p,id:p.id||("AATI-CLOSED-"+Date.now().toString(36)),exit:price,closed:Date.now(),realized:totalRealized,reason,closeType:"stop"});
+   state.positions=state.positions.filter(x=>x!==p);auditEvent("POSITION_CLOSED",p,{reason,exit:price,realizedPnl:totalRealized});log("Paper position closed: "+p.symbol+" · "+reason+" · total trade P/L "+money(totalRealized));
+  }
+ }
+ persist();renderPositions();renderStats();
+}
+function renderPositions(){
+ if(!state.positions.length){$("positions").textContent="No open positions.";return}
+ const priceFmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:8});
+ $("positions").innerHTML=`<div class="position-list">${state.positions.map((p,i)=>{const last=p.last||p.entry,net=(p.pnl||0)+(p.realizedPnl||0),entryValue=Number(p.invested)||Number(p.originalQty)*Number(p.entry)||0,slPct=p.venue==="DEX"?8:3.5,tps=p.tpPercents|| (p.venue==="DEX"?[5,10,15]:[2,4,6]);return `<details class="position-card" ${p.expanded?"open":""} ontoggle="this.dataset.open=this.open?'1':'0'"><summary><div class="pos-top"><span class="pos-symbol">${p.venue} · ${safe(p.symbol)}</span><span class="pos-entry-value">${money(entryValue)}</span><span class="pos-pnl ${net>=0?"good":"bad"}">${net>=0?"+":""}${money(net)}</span></div><div class="pos-second"><span>Entry: ${priceFmt(p.entry)}</span><span>Current: ${priceFmt(last)}</span></div></summary><div class="pos-details"><div><span>Stop loss</span><br>${priceFmt(p.stop)} (${slPct}% initial)</div><div><span>Take profits</span><br>${tps.map((v,j)=>`TP${j+1} +${v}%`).join(" · ")}</div><div><span>TP progress</span><br>${p.tpStage||0}/3 ${p.trailingActive?"· Trailing active":""}</div><div><span>Remaining size</span><br>${money(p.investedRemaining??entryValue)}</div><div><span>Trailing stop</span><br>${p.trailingStop?priceFmt(p.trailingStop):"Not active yet"}</div><div><span>Realized P/L</span><br>${money(p.realizedPnl||0)}</div></div></details>`}).join("")}</div>`;
+}
+function renderAudit(){
+ const el=$("auditTimeline");if(!el)return;
+ const opened=new Set(state.audit.filter(e=>["POSITION_OPENED","POSITION_IMPORTED"].includes(e.type)).map(e=>e.positionId));
+ const terminal=new Set(state.audit.filter(e=>["POSITION_CLOSED","POSITION_CANCELLED","POSITION_REMOVED_WITH_REASON"].includes(e.type)).map(e=>e.positionId));
+ const unresolved=[...opened].filter(id=>!terminal.has(id)&&!state.positions.some(p=>p.id===id)).length;
+ state.unresolved=unresolved;
+ $("auditEvents").textContent=state.audit.length;$("auditUnresolved").textContent=unresolved;$("auditRecovered").textContent=state.recovered||0;
+ $("auditStatus").textContent=unresolved?"CHECK REQUIRED":"MONITORING";$("auditStatus").style.color=unresolved?"var(--yellow)":"var(--green)";
+ $("auditSummary").textContent="Active positions: "+state.positions.length+" · Closed history: "+state.history.length+" · Unresolved lifecycle IDs: "+unresolved+". Audit events are stored with the paper account and in a separate local audit key.";
+ el.innerHTML=state.audit.length?state.audit.slice(0,250).map(e=>`<div class="audit-item"><b>${safe(e.type.replaceAll("_"," "))}</b> · ${safe(e.venue)} ${safe(e.symbol)}<small>${e.ts?new Date(e.ts).toLocaleString():""} · ID: ${safe(e.positionId||"—")} ${e.details?.reason?"· "+safe(e.details.reason):""} ${e.details?.message?"· "+safe(e.details.message):""}</small></div>`).join(""):"No lifecycle events yet.";
+}
+function reconcilePositions(){
+ const active=new Set(state.positions.map(p=>p.id));const terminal=new Set(state.audit.filter(e=>["POSITION_CLOSED","POSITION_CANCELLED","POSITION_REMOVED_WITH_REASON"].includes(e.type)).map(e=>e.positionId));const snaps=new Map();
+ for(const e of state.audit){if(["POSITION_OPENED","POSITION_IMPORTED","PARTIAL_CLOSE"].includes(e.type)&&e.positionId&&e.snapshot&&!snaps.has(e.positionId))snaps.set(e.positionId,e.snapshot)}
+ let recovered=0,missing=0;
+ for(const [id,snap] of snaps){if(!active.has(id)&&!terminal.has(id)){state.positions.push({...snap});active.add(id);recovered++;auditEvent("POSITION_RECOVERED",snap,{reason:"Reconciliation recovered an entry with no terminal event."});}}
+ for(const [id] of snaps){if(!active.has(id)&&!terminal.has(id))missing++;}
+ state.recovered=(state.recovered||0)+recovered;state.unresolved=missing;
+ auditEvent("RECONCILIATION_COMPLETED",null,{active:state.positions.length,closed:state.history.length,recovered,unresolved:missing});
+ persist();renderPositions();renderStats();renderAudit();log("Lifecycle reconciliation: "+recovered+" recovered; "+missing+" unresolved; "+state.positions.length+" active.");
+}
+function renderStats(){
+ const unreal=state.positions.reduce((s,p)=>s+(p.pnl||0),0);
+ $("equity").textContent=money(state.balance+state.positions.reduce((s,p)=>s+(p.investedRemaining??p.invested??0),0)+unreal);
+ $("openCount").textContent=state.positions.length;
+ $("closedCount").textContent=state.history.length+" closed";
+ $("history").innerHTML=state.history.length?`<div style="overflow:auto"><table><thead><tr><th>Market / ID</th><th>Entry</th><th>Exit</th><th>Realized P/L</th><th>Close reason</th><th>Closed</th></tr></thead><tbody>${state.history.map(p=>`<tr><td>${safe(p.venue||"")} ${safe(p.symbol||"")}<br><span class="muted">${safe(p.id||"legacy record")}</span></td><td>${Number(p.entry||0).toLocaleString(undefined,{maximumFractionDigits:8})}</td><td>${Number(p.exit||0).toLocaleString(undefined,{maximumFractionDigits:8})}</td><td class="${Number(p.realized)>=0?"good":"bad"}">${money(p.realized)}</td><td>${safe(p.reason||"Closed")}</td><td>${p.closed?new Date(p.closed).toLocaleString():"—"}</td></tr>`).join("")}</tbody></table></div>`:"No closed trades yet. Completed positions will appear here automatically.";
+}
+function renderBest(){
+ const all=[...state.cex.filter(x=>x.decision==="BUY").slice(0,3).map(x=>({venue:"CEX",symbol:x.symbol,score:x.score,change:x.priceChangePercent})),...state.dex.filter(x=>x.decision==="BUY").slice(0,3).map(x=>({venue:"DEX",symbol:x.symbol,score:x.score,change:x.change}))].sort((a,b)=>b.score-a.score).slice(0,5);
+ $("bestSignals").innerHTML=all.length?all.map(x=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><b>${x.venue} · ${safe(x.symbol)}</b><span class="good">${x.score.toFixed(0)} / 100</span></div>`).join(""):"No candidate passed the current filters. WAIT is a valid decision.";
+}
+async function scan(){
+ if(state.scanInFlight){state.scanRequested=true;return;}
+ state.scanInFlight=true;$("scanBtn").disabled=true;$("autoBtn").textContent=state.running?"Auto-scan running · working":"Scan in progress";
+ log("Starting independent CEX and DEX scans.");
+ try{
+  await Promise.all([fetchCex(),fetchDex()]);
+  renderBest();
+  // If the app was backgrounded during this cycle, do not open fresh paper entries.
+  if(state.running)maybeEnter();
+  await updatePositions();state.lastScan=Date.now();persist();
+  $("autoBtn").textContent=state.running?"Auto-scan running · next cycle scheduled":"Start auto-scan";
+ }catch(e){log("Scan cycle recovered from an error: "+(e?.message||"unknown error"));}
+ finally{
+  state.scanInFlight=false;$("scanBtn").disabled=false;
+  if(state.scanRequested){state.scanRequested=false;if(state.running)scheduleNextScan(1200);}
+  else if(state.running){scheduleNextScan(Math.max(8000,60000-(Date.now()-state.lastScan)));}
+ }
+}
+function scheduleNextScan(delay){if(state.timer)clearTimeout(state.timer);state.timer=setTimeout(()=>{state.timer=null;if(state.running)scan()},delay)}
+function start(){if(state.running)return;state.running=true;$("autoBtn").textContent="Auto-scan running";log("Automatic scanning enabled. Single-flight cycle; next scan follows completion (target 60 seconds).");if(!state.scanInFlight)scan();}
+function pause(){state.running=false;if(state.timer)clearTimeout(state.timer);state.timer=null;$("autoBtn").textContent="Start auto-scan";log("Automatic scanning paused by user.")}
+window.__novaPauseForBackground=()=>{
+ // Pause scheduling first, then wait for the one active scan to finish before
+ // the headless WebView takes ownership. This avoids two engines mutating paper state.
+ pause();
+ const finishHandoff=()=>{
+  if(state.scanInFlight){setTimeout(finishHandoff,200);return;}
+  persist();
+  if(window.AATIBridge&&typeof window.AATIBridge.backgroundReady==="function")window.AATIBridge.backgroundReady();
+ };
+ finishHandoff();
+};
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".pill").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active")}));
+$("scanBtn").onclick=scan;$("autoBtn").onclick=start;$("pauseBtn").onclick=pause;
+$("resetBtn").onclick=()=>{if(!confirm("Reset all paper positions, history and balance?"))return;pause();state.positions.forEach(p=>auditEvent("POSITION_CANCELLED",p,{reason:"User reset paper account"}));state.positions=[];state.history=[];state.balance=Math.max(10,Number($("starting").value)||DEFAULT_BALANCE);state.initial=state.balance;persist();renderStats();renderPositions();log("Paper account reset.")};
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),balance:state.balance,positions:state.positions,history:state.history,logs:state.logs},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="AATI-paper-report.json";a.click();URL.revokeObjectURL(a.href)};
+$("reconcileBtn").onclick=reconcilePositions;
+$("exportAuditBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),audit:state.audit,positions:state.positions,history:state.history},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="AATI-position-lifecycle-audit.json";a.click();URL.revokeObjectURL(a.href)};
+$("starting").onchange=()=>{if(!state.positions.length){state.balance=Math.max(10,Number($("starting").value)||DEFAULT_BALANCE);state.initial=state.balance;persist();renderStats()}};
+function clearEngineHistory(){
+ const activeIds=new Set(state.positions.map(p=>p.id));
+ const activeAudit=state.audit.filter(e=>!!e.positionId&&activeIds.has(e.positionId));
+ const closedCount=state.history.length, oldAuditCount=state.audit.length-activeAudit.length, logCount=state.logs.length;
+ const message="Clear completed PAPER trade history, old engine audit/log entries and temporary scan data?\n\n"+
+  "This will remove: "+closedCount+" closed paper trades, "+oldAuditCount+" non-active audit events and "+logCount+" visible engine log lines.\n\n"+
+  "PRESERVED: "+state.positions.length+" open paper positions and their audit/recovery events, paper balance, risk settings, live trade limits and encrypted Binance credentials.\n\n"+
+  "This does not delete anything from Binance or a DEX. Live execution is currently disabled.";
+ if(!confirm(message))return;
+ try{
+  state.history=[];state.audit=activeAudit;state.logs=[];state.cex=[];state.dex=[];
+  localStorage.removeItem("aati_audit_v1");
+  persist();
+  auditEvent("ENGINE_HISTORY_CLEARED",null,{closedPaperTradesRemoved:closedCount,nonActiveAuditEventsRemoved:oldAuditCount,visibleLogLinesCleared:logCount,openPositionsPreserved:state.positions.length});
+  persist();
+  renderPositions();renderStats();renderAudit();
+  $("logs").textContent="";
+  $("clearEngineHistoryStatus").innerHTML='<span class="good">Cleanup complete.</span> Open positions and safety settings were preserved. A new cleanup marker was retained.';
+  log("Storage cleanup completed. Active paper positions and safety settings were preserved.");
+ }catch(e){
+  $("clearEngineHistoryStatus").innerHTML='<span class="bad">Cleanup could not be completed safely:</span> '+safe(e.message);
+  log("Engine history cleanup failed: "+(e.message||"unknown error"));
+ }
+}
+function validLiveLimit(value){return Number.isFinite(value)&&value>=0.01&&value<=10000;}
+function renderLiveLimits(){
+ $("liveCexLimitDisplay").textContent=money(state.liveLimits.cex);
+ $("liveDexLimitDisplay").textContent=money(state.liveLimits.dex);
+ $("liveCexLimitInput").value=state.liveLimits.cex.toFixed(2);
+ $("liveDexLimitInput").value=state.liveLimits.dex.toFixed(2);
+}
+function saveLiveLimits(){
+ const cex=Number($("liveCexLimitInput").value),dex=Number($("liveDexLimitInput").value);
+ if(!validLiveLimit(cex)||!validLiveLimit(dex)){
+  $("liveLimitsStatus").innerHTML='<span class="bad">Enter both limits from $0.01 to $10,000.00.</span>';return;
+ }
+ const next={cex:Math.round(cex*100)/100,dex:Math.round(dex*100)/100};
+ if(!confirm("Authorise these maximum amounts for future live trades?\n\nCEX: $"+next.cex.toFixed(2)+" per trade\nDEX: $"+next.dex.toFixed(2)+" per trade\n\nThis does NOT enable live trading."))return;
+ try{localStorage.setItem("aati_live_limits_v1",JSON.stringify(next));}
+ catch(e){$("liveLimitsStatus").innerHTML='<span class="bad">Could not save settings on this device: '+safe(e.message)+'</span>';return;}
+ state.liveLimits=next;renderLiveLimits();
+ $("liveLimitsStatus").innerHTML='<span class="good">Limits saved on this device.</span> Live orders remain DISABLED.';
+ log("Live trade authorisation limits updated: CEX $"+next.cex.toFixed(2)+", DEX $"+next.dex.toFixed(2)+". Live execution remains disabled.");
+}
+function restoreLiveLimits(){
+ try{const x=JSON.parse(localStorage.getItem("aati_live_limits_v1")||"null");if(x&&validLiveLimit(Number(x.cex))&&validLiveLimit(Number(x.dex)))state.liveLimits={cex:Math.round(Number(x.cex)*100)/100,dex:Math.round(Number(x.dex)*100)/100};}
+ catch(e){log("Live limit settings could not be restored; safe defaults retained.");}
+ renderLiveLimits();
+ if(state.liveLimits.cex!==2||state.liveLimits.dex!==1)$("liveLimitsStatus").textContent="Saved limits restored from this device. Live orders remain DISABLED.";
+}
+ // Native Android bridge: Binance and DexScreener HTTPS requests run in Java,
+ // avoiding browser CORS restrictions on the local Android WebView origin.
+ function aatiNativeResponse(envelope){
+  const body=envelope && typeof envelope.body==="string" ? envelope.body : "";
+  const response={ok:!!(envelope&&envelope.ok),status:Number(envelope&&envelope.status)||0,
+   json:async()=>JSON.parse(body||"null"),text:async()=>body,clone:function(){return this;}};
+  return response;
+ }
+ let nativeRequestSeq=0;const nativePending=new Map();
+ window.__novaNativeComplete=(id,raw)=>{const p=nativePending.get(id);if(!p)return;nativePending.delete(id);clearTimeout(p.timeout);try{p.resolve(aatiNativeResponse(JSON.parse(raw)))}catch(e){p.reject(e)}};
+ async function aatiFetch(url,options={}){
+  const parsed=new URL(url,location.href);
+  const isSupportedHost=parsed.hostname==="api.dexscreener.com" || /^api(?:[1-4])?\.binance\.com$/.test(parsed.hostname);
+  if(isSupportedHost && window.AATIBridge && typeof window.AATIBridge.getJsonAsync==="function"){
+   let lastError;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const response=await new Promise((resolve,reject)=>{
+      const id="n"+(++nativeRequestSeq);const timeout=setTimeout(()=>{nativePending.delete(id);reject(new Error("Market-data request timed out"))},50000);
+      nativePending.set(id,{resolve,reject,timeout});
+      try{window.AATIBridge.getJsonAsync(parsed.href,id)}catch(e){clearTimeout(timeout);nativePending.delete(id);reject(e)}
+     });
+     if(response.status>=500&&attempt===0){await new Promise(r=>setTimeout(r,500));continue;}
+     return response;
+    }catch(e){lastError=e;if(attempt===0)await new Promise(r=>setTimeout(r,650));}
+   }
+   throw lastError||new Error("Native market-data request failed");
+  }
+  return fetch(url,options);
+ }
+ // Java performs Binance host fallback and all HTTPS networking natively.
+ async function directBinanceFetch(path,options={}){
+  const response=await aatiFetch("https://api.binance.com"+path,options);
+  if(!response.ok){let detail="";try{const d=await response.clone().json();detail=d.msg?" — "+d.msg:"";}catch(_){}
+   throw new Error("Native Binance request failed (HTTP "+response.status+")"+detail);
+  }
+  return response;
+ }
+ async function binancePublicFetch(path){return directBinanceFetch(path);}
+ async function testPublicBinance(){
+  const btn=$("publicTestBtn"),status=$("binancePreflightStatus");btn.disabled=true;status.textContent="Testing direct public Binance market-data access…";
+  try{
+   const timeResponse=await binancePublicFetch("/api/v3/time");const timeData=await timeResponse.json();
+   const tickerResponse=await binancePublicFetch("/api/v3/ticker/price?symbol=BTCUSDT");const ticker=await tickerResponse.json();
+   status.innerHTML='<span class="good">Public Binance data connected directly.</span> BTC/USDT: '+safe(ticker.price)+'. Server time: '+new Date(Number(timeData.serverTime)).toLocaleTimeString()+'.';
+   log("Direct Binance public market-data test succeeded.");
+  }catch(e){status.innerHTML='<span class="bad">Public Binance data test failed:</span> '+safe(e.message);log("Direct Binance public data test failed: "+e.message);}
+  finally{btn.disabled=false;}
+ }
+ // Direct-device Binance signing: no relay, no Cloudflare, no server-side credential storage.
+ async function hmacSha256Hex(secret, message){
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("");
+ }
+ async function signedBinanceAccount(apiKey,apiSecret){
+  if(window.AATIBridge && typeof window.AATIBridge.getAccount==="function"){
+   const envelope=JSON.parse(window.AATIBridge.getAccount(apiKey,apiSecret));
+   if(!envelope || !envelope.ok){
+    let detail="Native Binance account request failed";
+    try{const body=JSON.parse(envelope.body||"{}");if(body.msg)detail=body.msg;else if(body.code!==undefined)detail+=" (code "+body.code+")";}
+    catch(_){if(envelope&&envelope.error)detail=envelope.error;}
+    if(envelope&&envelope.status)detail+=" (HTTP "+envelope.status+")";
+    throw new Error(detail);
+   }
+   return JSON.parse(envelope.body);
+  }
+  // Browser preview fallback: query Binance's dedicated API-key restrictions endpoint.
+  // Account.canTrade/canWithdraw are account-level capabilities, not API-key toggles.
+  // Android uses the native bridge, which returns {account, apiRestrictions}.
+  // Browser preview fallback only; Android APK should use the native bridge above.
+  const timeResponse=await directBinanceFetch("/api/v3/time");
+  if(!timeResponse.ok)throw new Error("Could not synchronise Binance server time (HTTP "+timeResponse.status+").");
+  const timeData=await timeResponse.json();
+  const offset=Number(timeData.serverTime)-Date.now();
+  const params=new URLSearchParams({timestamp:String(Date.now()+offset),recvWindow:"5000"});
+  const signature=await hmacSha256Hex(apiSecret,params.toString());
+  const path="/api/v3/account?"+params.toString()+"&signature="+signature;
+  const response=await directBinanceFetch(path,{headers:{"X-MBX-APIKEY":apiKey,"Accept":"application/json"}});
+  let data;try{data=await response.json();}catch(_){throw new Error("Binance returned an unreadable account response (HTTP "+response.status+").");}
+  if(!response.ok)throw new Error((data.msg||("Binance HTTP "+response.status))+(data.code!==undefined?" (code "+data.code+")":""));
+  const restrictionsParams=new URLSearchParams({timestamp:String(Date.now()+offset),recvWindow:"5000"});
+  const restrictionsSignature=await hmacSha256Hex(apiSecret,restrictionsParams.toString());
+  const restrictionsPath="/sapi/v1/account/apiRestrictions?"+restrictionsParams.toString()+"&signature="+restrictionsSignature;
+  const restrictionsResponse=await directBinanceFetch(restrictionsPath,{headers:{"X-MBX-APIKEY":apiKey,"Accept":"application/json"}});
+  let restrictions;try{restrictions=await restrictionsResponse.json();}catch(_){throw new Error("Binance returned an unreadable API restrictions response (HTTP "+restrictionsResponse.status+").");}
+  if(!restrictionsResponse.ok)throw new Error((restrictions.msg||("Binance API restrictions HTTP "+restrictionsResponse.status))+(restrictions.code!==undefined?" (code "+restrictions.code+")":""));
+  return {account:data,apiRestrictions:restrictions};
+ }
+ async function testBinanceReadOnly(){
+  const key=$("binanceKey").value.trim(),secret=$("binanceSecret").value.trim(),status=$("binancePreflightStatus"),info=$("binanceAccountInfo"),btn=$("binanceTestBtn");
+  info.textContent="";if(!key||!secret){status.textContent="Enter both Binance API fields to connect.";return;}
+  btn.disabled=true;status.textContent="Signing a read-only Binance account request on this device…";
+  try{
+    const verification=await signedBinanceAccount(key,secret);
+    const account=verification.account||verification;
+    const restrictions=verification.apiRestrictions||null;
+    if(!restrictions)throw new Error("Binance did not return API-key-specific permission details. Read-only status cannot be verified safely.");
+    // Require an explicit, complete permission response. Never infer API-key permissions
+    // from account-level /api/v3/account fields or the account.permissions group labels.
+    const requiredFlags=["enableReading","enableSpotAndMarginTrading","enableWithdrawals","enableInternalTransfer","permitsUniversalTransfer","enableMargin","enableFutures","enableVanillaOptions","enableFixApiTrade","enablePortfolioMarginTrading"];
+    const missingFlags=requiredFlags.filter(name=>typeof restrictions[name]!=="boolean");
+    if(missingFlags.length)throw new Error("Binance API-key restrictions response is incomplete (missing: "+missingFlags.join(", ")+"). Read-only status cannot be verified safely.");
+    const canRead=restrictions.enableReading===true;
+    const riskyFlags=["enableSpotAndMarginTrading","enableWithdrawals","enableInternalTransfer","permitsUniversalTransfer","enableMargin","enableFutures","enableVanillaOptions","enableFixApiTrade","enablePortfolioMarginTrading"];
+    const enabledRiskyFlags=riskyFlags.filter(name=>restrictions[name]===true);
+    const isReadOnly=canRead && enabledRiskyFlags.length===0;
+    const balances=Array.isArray(account.balances)?account.balances:[];
+   const nonZero=balances.filter(x=>Number(x.free)>0||Number(x.locked)>0).length;
+   if(!isReadOnly){
+    status.innerHTML='<span class="bad">Read-only verification FAILED.</span> '+(canRead?'One or more non-read-only API permissions are enabled.':'API reading permission is not enabled.')+' Disable the listed permissions in Binance API Management.';
+   }else{
+    status.innerHTML='<span class="good">Binance API key verified as read-only.</span> Permissions were checked using Binance API-key restrictions. No relay was used and no order request was made.';
+   }
+   const permissionLabels=[['Reading', 'enableReading'],['Spot & Margin trading','enableSpotAndMarginTrading'],['Withdrawals','enableWithdrawals'],['Internal transfers','enableInternalTransfer'],['Universal transfers','permitsUniversalTransfer'],['Margin','enableMargin'],['Futures','enableFutures'],['Options','enableVanillaOptions'],['FIX trading','enableFixApiTrade'],['Portfolio Margin','enablePortfolioMarginTrading']];
+   const permissionRows=permissionLabels.map(([label,key])=>safe(label)+': <b>'+(restrictions[key]?'ENABLED':'disabled')+'</b>').join(' · ');
+   const assetRows=balances.filter(x=>Number(x.free)>0||Number(x.locked)>0).sort((a,b)=>(Number(b.free)+Number(b.locked))-(Number(a.free)+Number(a.locked))).slice(0,30).map(x=>safe(x.asset)+': free '+safe(x.free)+' · locked '+safe(x.locked)).join('<br>');
+   info.innerHTML='<b>Actual API-key permissions (Binance restrictions endpoint):</b><br>'+permissionRows+'<br><b>Non-zero Spot assets ('+safe(String(nonZero))+'):</b><br>'+(assetRows||'No non-zero balances returned')+'<br><span class="warn">Read-only verification only. Live orders remain DISABLED.</span>';
+   log("Direct Binance API-key restriction verification "+(isReadOnly?"succeeded":"failed")+"; no order route was invoked.");
+  }catch(e){
+   const message=e?.message||"Unknown error";
+   const corsHint=/failed to fetch|networkerror|network error|load failed|cors/i.test(message)?" Android direct HTTPS access may be restricted.":"";
+   status.innerHTML='<span class="bad">Direct Binance connection failed:</span> '+safe(message+corsHint);
+   log("Direct Binance read-only verification failed: "+message+corsHint);
+  }finally{if(!$("saveBinanceCredentials").checked){$("binanceSecret").value="";}else{try{saveNativeCredentials();status.textContent+=" Encrypted credentials saved on this device.";}catch(saveError){status.textContent+=" Credential saving failed: "+saveError.message;$("saveBinanceCredentials").checked=false;$("binanceSecret").value="";}}btn.disabled=false;}
+ }
+ function nativeEnvelope(raw){const e=JSON.parse(raw);if(!e.ok)throw new Error(e.error||"Native request failed");return JSON.parse(e.body||"{}");}
+ async function lookupOrderStatus(){
+  const key=$("binanceKey").value.trim(),secret=$("binanceSecret").value.trim(),symbol=$("orderSymbol").value.trim().toUpperCase(),orderId=$("orderId").value.trim(),out=$("orderStatusResult"),btn=$("orderStatusBtn");
+  if(!key||!secret){out.textContent="Enter credentials and connect first.";return;} if(!symbol||!orderId){out.textContent="Enter both symbol and order ID.";return;}
+  if(!window.AATIBridge||typeof window.AATIBridge.getOrderStatus!=="function"){out.textContent="Order status lookup requires the native Android package.";return;}
+  btn.disabled=true;out.textContent="Retrieving read-only order status…";
+  try{const data=nativeEnvelope(window.AATIBridge.getOrderStatus(key,secret,symbol,orderId));out.textContent="Symbol: "+data.symbol+" · Order ID: "+data.orderId+" · Status: "+data.status+" · Side: "+data.side+" · Type: "+data.type+" · Executed: "+data.executedQty+" · Price: "+data.price;log("Read-only Binance order status retrieved for "+symbol+" order "+orderId+".");}
+  catch(e){out.textContent="Order lookup failed: "+(e.message||"Unknown error");log("Read-only order lookup failed: "+(e.message||"Unknown error"));}finally{btn.disabled=false;}
+ }
+ function saveNativeCredentials(){const key=$("binanceKey").value.trim(),secret=$("binanceSecret").value.trim();if(!window.AATIBridge||!window.AATIBridge.saveCredentials)throw new Error("Encrypted storage is available only in the native Android app.");nativeEnvelope(window.AATIBridge.saveCredentials(key,secret));}
+ function restoreNativeCredentials(){try{if(window.AATIBridge&&window.AATIBridge.getStoredCredentials){const d=nativeEnvelope(window.AATIBridge.getStoredCredentials());if(d.saved){$("binanceKey").value=d.apiKey;$("binanceSecret").value=d.apiSecret;$("saveBinanceCredentials").checked=true;$("binancePreflightStatus").textContent="Encrypted credentials restored from Android Keystore-backed storage. Run the connection test to verify.";}}}catch(e){$("binancePreflightStatus").textContent="Saved credentials could not be restored: "+e.message;}}
+ $("clearEngineHistoryBtn").onclick=clearEngineHistory;
+ $("orderStatusBtn").onclick=lookupOrderStatus;
+ $("saveBinanceCredentials").onchange=()=>{if(!$("saveBinanceCredentials").checked&&window.AATIBridge&&window.AATIBridge.clearCredentials)window.AATIBridge.clearCredentials();};
+ $("publicTestBtn").onclick=testPublicBinance;
+ $("binanceTestBtn").onclick=testBinanceReadOnly;
+ $("saveLiveLimitsBtn").onclick=saveLiveLimits;
+ $("clearBinanceBtn").onclick=()=>{if(window.AATIBridge&&window.AATIBridge.clearCredentials)window.AATIBridge.clearCredentials();$("binanceKey").value="";$("binanceSecret").value="";$("saveBinanceCredentials").checked=false;$("binanceAccountInfo").textContent="";$("orderStatusResult").textContent="";$("binancePreflightStatus").textContent="Credentials cleared from this page and encrypted device storage.";};
+restoreNativeCredentials();restoreLiveLimits();restore();if(!Number.isFinite(state.balance))state.balance=DEFAULT_BALANCE;$("starting").value=state.initial||DEFAULT_BALANCE;renderAgents();renderPositions();renderStats();renderAudit();log("NOVA Aegis booted in PAPER mode. Automatic market scanning is starting.");start();
+})();
+</script>
+</body>
+</html>
