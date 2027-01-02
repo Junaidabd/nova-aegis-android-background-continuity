@@ -1,22 +1,23 @@
-NOVA Aegis Background Test — Android build
+NOVA AEGIS QUANT INTELLIGENCE — ANDROID EDITION 2.0
 
-This is a separately installable test build. It does not replace NOVA Aegis 2. Version 1.1 includes a scan-completion handoff barrier.
+This is a complete Android Gradle project source ZIP. It is not a prebuilt APK.
 
-What changed:
-- Android foreground service with a persistent "NOVA Aegis · Paper monitor" notification.
-- When the dashboard leaves the foreground, new entries are suppressed and any in-flight scan is allowed to finish and persist before a headless WebView takes ownership. The handoff retries rather than starting two owners at once.
-- When the dashboard returns, the service is stopped and the dashboard reloads the shared local-storage state.
-- Market-data requests use an allowlist and bounded timeouts.
-- PAPER ONLY remains enforced. No live trading actions are added.
+BASELINE / INSTALL ID
+- New application ID: com.nova.aegis.quant.dualmode.v3
+- Display name: NOVA Aegis Quant
+- Version: 2.0-quant-paper (versionCode 3)
+- The distinct application ID allows this revision to be installed alongside the previous NOVA Aegis builds.
 
-Build through the repository's GitHub Actions workflow. Download the artifact named NOVA-Aegis-Background-Test-debug-apk and install the APK. Android may ask to allow notifications depending on OS version/settings. Keep battery optimization behavior in mind; this first test cannot override force-stop or all OEM background restrictions.
+BUILD
+- Preferred phone-friendly route: upload the complete project to a GitHub repository and run the included Actions workflow (Build NOVA Aegis Quant Android APK).
+- The workflow installs Java 17, Gradle 8.11.1 and Android SDK 35, uses the included self-bootstrapping Gradle launcher, builds the debug APK, and publishes it as an Actions artifact.
+- Android Studio can import the project root. The included `gradlew` is a self-bootstrapping launcher and does not require a separate wrapper JAR.
 
-Test sequence:
-1. Install alongside the existing NOVA Aegis 2 app (package ID is different).
-2. Open the Background Test app and confirm paper state is present.
-3. Minimize it / turn screen off for 10–20 minutes. Confirm the persistent notification remains.
-4. Reopen the app. Check open positions, balance, closed positions and Lifecycle Audit for continuity and duplicates.
-5. Repeat with airplane mode briefly enabled, then restore network and verify recovery.
-6. Use the notification's Stop monitor action to stop background monitoring.
+SAFETY
+- Paper trading only. No live order placement, cancellation, transfers, or withdrawals are implemented.
+- Binance integration is public market data plus existing read-only private account verification.
+- Never enable trading or withdrawal permissions on API keys used by this paper build.
 
-Do not use this test to infer live-money readiness. Android can still terminate a foreground service under force-stop, severe resource pressure, OEM policy, or other system conditions.
+IMPORTANT TESTING
+- The new Strategy #05 and BTC trend filter are experimental. Run paper tests and inspect out-of-sample research results before considering any later deployment.
+- Background monitoring depends on Android allowing the foreground service to run; OEM battery management may still stop it.

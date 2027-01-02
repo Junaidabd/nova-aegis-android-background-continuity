@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     private boolean handedOffToBackground = false;
     private boolean activityVisible = false;
     // Market-data HTTPS calls must never execute on the WebView/UI thread.
-    private final ExecutorService marketExecutor = Executors.newFixedThreadPool(4);
+    private final ExecutorService marketExecutor = Executors.newFixedThreadPool(2);
     private static final String[] BINANCE_HOSTS = {
         "api.binance.com", "api1.binance.com", "api2.binance.com", "api3.binance.com", "api4.binance.com"
     };
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
 
     private boolean allowedPublicPath(String host, String path) {
         if (isBinanceHost(host)) {
-            return "/api/v3/time".equals(path) || "/api/v3/ticker/24hr".equals(path) || "/api/v3/ticker/price".equals(path);
+            return "/api/v3/time".equals(path) || "/api/v3/ticker/24hr".equals(path) || "/api/v3/ticker/price".equals(path) || "/api/v3/klines".equals(path);
         }
         if ("api.dexscreener.com".equalsIgnoreCase(host)) {
             return "/token-profiles/latest/v1".equals(path) || path.startsWith("/token-pairs/v1/") || path.startsWith("/latest/dex/pairs/");
@@ -270,11 +270,11 @@ public class MainActivity extends Activity {
         try {
             c = (HttpURLConnection) new URL(urlText).openConnection();
             c.setRequestMethod("GET");
-            c.setConnectTimeout(3500);
-            c.setReadTimeout(5500);
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(8000);
             c.setUseCaches(false);
             c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("User-Agent", "AATI-Android-ReadOnly/1.0");
+            c.setRequestProperty("User-Agent", "NOVA-Aegis-Quant-Paper/2.0");
             if (apiKey != null) c.setRequestProperty("X-MBX-APIKEY", apiKey);
             int code = c.getResponseCode();
             InputStream in = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();

@@ -33,7 +33,7 @@ public class BackgroundEngineService extends Service {
     private static final int NOTIFICATION_ID = 4207;
     private WebView engineView;
     private PowerManager.WakeLock wakeLock;
-    private final ExecutorService network = Executors.newFixedThreadPool(3);
+    private final ExecutorService network = Executors.newFixedThreadPool(2);
 
     @Override public void onCreate() {
         super.onCreate();
@@ -93,12 +93,12 @@ public class BackgroundEngineService extends Service {
                     Uri u = Uri.parse(urlText); String host = u.getHost(), path = u.getPath();
                     boolean binance = host != null && (host.equals("api.binance.com") || host.matches("api[1-4]\\.binance\\.com"));
                     boolean dex = "api.dexscreener.com".equals(host);
-                    boolean allowed = binance && ("/api/v3/time".equals(path) || "/api/v3/ticker/24hr".equals(path) || "/api/v3/ticker/price".equals(path));
+                    boolean allowed = binance && ("/api/v3/time".equals(path) || "/api/v3/ticker/24hr".equals(path) || "/api/v3/ticker/price".equals(path) || "/api/v3/klines".equals(path));
                     allowed |= dex && ("/token-profiles/latest/v1".equals(path) || path.startsWith("/token-pairs/v1/") || path.startsWith("/latest/dex/pairs/"));
                     if (!allowed) throw new SecurityException("Market-data endpoint is not allowlisted.");
                     HttpURLConnection c = (HttpURLConnection)new URL(urlText).openConnection();
-                    c.setRequestMethod("GET"); c.setConnectTimeout(4500); c.setReadTimeout(6500); c.setUseCaches(false);
-                    c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("User-Agent", "NOVA-Aegis-Paper-Background/1.0");
+                    c.setRequestMethod("GET"); c.setConnectTimeout(6000); c.setReadTimeout(8000); c.setUseCaches(false);
+                    c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("User-Agent", "NOVA-Aegis-Quant-Paper/2.0");
                     int code = c.getResponseCode(); InputStream in = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     if (in != null) { try (InputStream input = in) { byte[] buf = new byte[4096]; int n; while ((n=input.read(buf))!=-1) out.write(buf,0,n); } }

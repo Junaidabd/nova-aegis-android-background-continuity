@@ -7,11 +7,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.nova.aegis.dualmode.background.v1'
+        applicationId 'com.nova.aegis.quant.dualmode.v3'
         minSdk 23
         targetSdk 28
-        versionCode 2
-        versionName '1.1-background-paper-test'
+        versionCode 3
+        versionName '2.0-quant-paper'
     }
 
     compileOptions {

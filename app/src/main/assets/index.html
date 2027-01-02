@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>NOVA Aegis Trading Intelligence</title>
+<title>NOVA Aegis Quant Intelligence</title>
 <style>
 :root{--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#26364c;--txt:#e8eef7;--muted:#91a2b8;--green:#29d391;--red:#ff6878;--yellow:#f5c451;--blue:#65a9ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -34,9 +34,9 @@ input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align
 </style>
 </head>
 <body>
-<header><h1>NOVA Aegis Trading Intelligence</h1><div class="sub">Android Dual-Mode Edition · Paper engine + Binance read-only preflight</div></header>
+<header><h1>NOVA Aegis Quant Intelligence</h1><div class="sub">Android Quant Edition · Strategy #05 · Paper engine + research lab · Live execution locked</div></header>
 <div class="wrap">
-<div class="banner"><b>PAPER ENGINE SAFETY LOCK:</b> Paper engine only. Micro Live tab is read-only preflight; no live orders, wallet or withdrawals. No fixed open-position count; available paper capital and per-entry safety checks still apply. CEX entries are capped at $50 each; DEX entries are capped at $10 each.</div>
+<div class="banner"><b>PAPER ENGINE SAFETY LOCK:</b> Paper engine only. Micro Live tab is read-only preflight; no live orders, wallet or withdrawals. No fixed open-position count; available paper capital and per-entry safety checks still apply. CEX and DEX paper allocations use separately editable limits.</div>
 <div class="grid">
  <div class="stat"><small>CEX engine</small><strong id="cexState">Starting…</strong></div>
  <div class="stat"><small>DEX engine</small><strong id="dexState">Ready</strong></div>
@@ -44,12 +44,14 @@ input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align
  <div class="stat"><small>Open positions</small><strong id="openCount">0</strong></div>
 </div>
 <div class="pills">
- <button class="pill active" data-tab="overview">Overview</button><button class="pill" data-tab="cex">CEX Engine</button><button class="pill" data-tab="dex">DEX Engine</button><button class="pill" data-tab="agents">AI Agents</button><button class="pill" data-tab="risk">Risk & History</button><button class="pill" data-tab="closed">Closed Positions</button><button class="pill" data-tab="audit">Lifecycle Audit</button><button class="pill" data-tab="live">Micro Live Setup</button>
+ <button class="pill active" data-tab="overview">Overview</button><button class="pill" data-tab="cex">CEX Engine</button><button class="pill" data-tab="dex">DEX Engine</button><button class="pill" data-tab="agents">AI Agents</button><button class="pill" data-tab="risk">Risk & History</button><button class="pill" data-tab="closed">Closed Positions</button><button class="pill" data-tab="audit">Lifecycle Audit</button><button class="pill" data-tab="research">Quant Research Lab</button><button class="pill" data-tab="live">Read-only Setup</button>
 </div>
 <section id="overview" class="section active">
  <div class="panel"><div class="row between"><h2>Engine controls</h2><span class="tag">PAPER ONLY</span></div>
  <div class="row"><button class="primary" id="scanBtn">Scan markets now</button><button id="autoBtn">Start auto-scan</button><button id="pauseBtn">Pause</button></div>
- <div class="row" style="margin-top:10px"><label class="muted">Paper starting balance $</label><input id="starting" type="number" min="10" max="100000" value="10000"><label class="muted">CEX risk / trade %</label><input id="riskPct" type="number" min=".25" max="5" step=".25" value="1"></div><p class="muted" style="font-size:11px;margin:8px 0 0">CEX position size: maximum $50 per entry (risk sizing and available balance may make it smaller). DEX position size: maximum $10 per entry. CEX: SL 3.5%, TP1/2/3 at 2%/4%/6%, 2% trailing. DEX: SL 8%, TP1/2/3 at 5%/10%/15%, 5% trailing.</p>
+ <div class="row" style="margin-top:10px"><label class="muted">Paper starting balance $</label><input id="starting" type="number" min="10" max="100000" value="10000"><label class="muted">CEX risk / trade %</label><input id="riskPct" type="number" min=".25" max="5" step=".25" value="1"></div>
+ <div class="row" style="margin-top:9px"><label class="muted">CEX max / paper trade $</label><input id="paperCexLimit" type="number" min="1" max="10000" step=".01" value="50"><label class="muted">DEX max / paper trade $</label><input id="paperDexLimit" type="number" min="1" max="10000" step=".01" value="10"><button id="savePaperLimitsBtn">Save limits</button></div>
+ <div id="paperLimitsStatus" class="muted" style="font-size:11px;margin-top:5px">Per-trade limits are separate from the initial paper budget.</div><p class="muted" style="font-size:11px;margin:8px 0 0">CEX and DEX per-trade paper limits are editable below. Initial paper budget is separate from per-trade limits. CEX: SL 3.5%, TP1/2/3 at 2%/4%/6%, 2% trailing. DEX: SL 8%, TP1/2/3 at 5%/10%/15%, 5% trailing.</p>
  <p class="muted" style="font-size:11px;margin-bottom:0">Auto-scan interval: 60 seconds. Every qualified candidate can be opened in the same scan, subject to available paper balance, duplicate-position checks, liquidity and confidence safeguards.</p></div>
  <div class="panel"><h2>Best current opportunities</h2><div id="bestSignals" class="muted">Waiting for first scan…</div></div>
  <div class="panel"><h2>Open paper positions</h2><div id="positions">No open positions.</div></div>
@@ -57,7 +59,7 @@ input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align
 <section id="cex" class="section"><div class="panel"><div class="row between"><h2>Binance Spot CEX scanner</h2><span class="tag">Independent engine</span></div><div class="muted" style="font-size:11px;margin-bottom:8px">USDT spot markets · top gainers filtered by liquidity, momentum and risk checks.</div><div id="cexTable" class="muted">Connecting to Binance public market data…</div></div></section>
 <section id="dex" class="section"><div class="panel"><div class="row between"><h2>DEX discovery engine</h2><span class="tag">Independent engine</span></div><div class="muted" style="font-size:11px;margin-bottom:8px">Discoveries from DexScreener public token profiles. Pair-level liquidity and activity are checked separately from CEX logic.</div><div id="dexTable" class="muted">Waiting for DEX scan…</div></div></section>
 <section id="agents" class="section"><div class="panel"><h2>Collaborating intelligence agents</h2><div id="agentsList"></div><div class="agent"><b>Risk Guardian — independent veto authority</b><p>Can block entries for insufficient liquidity, invalid prices, duplicate open positions or insufficient available paper funds. There is no fixed maximum-open-trades count. It does not generate bullish signals.</p></div></div></section>
-<section id="risk" class="section"><div class="panel"><h2>Risk Guardian settings</h2><p class="muted" style="font-size:11px">Hard safeguards apply to simulated entries.</p><div class="row"><label>No fixed open-position cap</label><span class="tag">Capital &amp; risk checks remain active</span><label>Min confidence</label><select id="minScore"><option value="65">65%</option><option value="70" selected>70%</option><option value="75">75%</option><option value="80">80%</option></select></div><p class="muted" style="font-size:11px">CEX maximum per entry: $50. DEX maximum per entry: $10. Existing stop-loss, take-profit and trailing rules are unchanged.</p><div class="row" style="margin-top:10px"><button id="resetBtn">Reset paper account</button><button id="exportBtn">Export report</button></div></div>
+<section id="risk" class="section"><div class="panel"><h2>Risk Guardian settings</h2><p class="muted" style="font-size:11px">Hard safeguards apply to simulated entries.</p><div class="row"><label>No fixed open-position cap</label><span class="tag">Capital &amp; risk checks remain active</span><label>Min confidence</label><select id="minScore"><option value="65">65%</option><option value="70" selected>70%</option><option value="75">75%</option><option value="80">80%</option></select></div><p class="muted" style="font-size:11px">CEX and DEX paper maximums are user-configurable. Initial paper budget is independent. Existing stop-loss, take-profit and trailing rules are unchanged.</p><div class="row" style="margin-top:10px"><button id="resetBtn">Reset paper account</button><button id="exportBtn">Export report</button></div></div>
  <div class="panel"><h2>Engine event log</h2><div id="logs" class="log">Booting engine…</div></div></section>
 <section id="closed" class="section">
  <div class="panel"><div class="row between"><h2>Closed Positions / Trade History</h2><span class="tag" id="closedCount">0 closed</span></div>
@@ -76,6 +78,27 @@ input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align
   <p class="muted" style="font-size:11px">Clear completed paper-trade history, old engine event logs and temporary market-scan data to reclaim on-device storage. Open paper positions, their recovery events, account balance, risk settings, authorised trade limits and encrypted Binance credentials are preserved. Exchange-side records are never deleted.</p>
   <div class="row"><button id="clearEngineHistoryBtn" class="danger">Clear completed history &amp; engine logs</button></div>
   <div id="clearEngineHistoryStatus" class="muted" role="status" style="font-size:11px;margin-top:8px">Nothing has been cleared.</div>
+ </div>
+</section>
+<section id="research" class="section">
+ <div class="panel">
+  <div class="row between"><h2>Quant Research Lab · Strategy #05</h2><span class="tag">PAPER / RESEARCH ONLY</span></div>
+  <p class="muted" style="font-size:11px">Experimental Binance Spot Crypto Trend Following. Long-only EMA20/EMA50 trend entry, BTC trend-alignment filter, and exit on trend failure. Historical 1-hour candles are split chronologically into 70% in-sample and 30% out-of-sample. Fees and slippage are included in every round trip.</p>
+  <div class="row"><label class="muted">Spot symbol</label><input id="researchSymbol" value="ETHUSDT" autocapitalize="characters"><label class="muted">Interval</label><select id="researchInterval"><option value="1h" selected>1 hour</option><option value="4h">4 hours</option><option value="1d">1 day</option></select></div>
+  <div class="row" style="margin-top:8px"><label class="muted">Fee / side %</label><input id="researchFee" type="number" min="0" max="1" step=".01" value=".10"><label class="muted">Slippage / side %</label><input id="researchSlip" type="number" min="0" max="1" step=".01" value=".05"></div>
+  <div class="row" style="margin-top:9px"><button class="primary" id="runResearchBtn">Run historical backtest</button><span class="muted" id="researchStatus" style="font-size:11px">No backtest run yet.</span></div>
+  <div id="researchResults" class="muted" style="font-size:12px;margin-top:10px">Results will appear here. A backtest is research evidence, not a profit guarantee.</div>
+ </div>
+ <div class="panel">
+  <h2>Strategy #05 rules</h2>
+  <ul class="muted" style="font-size:11px;line-height:1.6;padding-left:18px">
+   <li>Spot LONG candidate only when the asset is above EMA20 and EMA20 is above EMA50.</li>
+   <li>BTC must independently confirm the same trend direction; strong BTC weakness blocks new entries.</li>
+   <li>Exit on asset trend failure or BTC alignment failure in the research model.</li>
+   <li>Out-of-sample results are reported separately; no parameter tuning on the test segment.</li>
+   <li>Fees and slippage are deducted on entry and exit. Monthly out-of-sample returns are reported when data permits.</li>
+  </ul>
+  <div id="btcTrendStatus" class="muted" style="font-size:11px">BTC trend filter is initializing…</div>
  </div>
 </section>
 <section id="live" class="section">
@@ -118,19 +141,19 @@ input[type=number]{width:90px}.foot{color:var(--muted);font-size:10px;text-align
   </ul>
  </div>
 </section>
-<div class="foot">NOVA Aegis · Responsive scan scheduler · Async native market-data connector · Android Keystore encrypted credentials · Live orders disabled</div>
+<div class="foot">NOVA Aegis · Responsive scan scheduler · Async native market-data connector · Android Keystore encrypted credentials · Strategy #05 · Live orders disabled</div>
 </div>
 <script>
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const DEFAULT_BALANCE=10000;
-const state={running:false,timer:null,scanInFlight:false,scanRequested:false,cex:[],dex:[],positions:[],history:[],audit:[],logs:[],balance:DEFAULT_BALANCE,initial:DEFAULT_BALANCE,lastScan:0,recovered:0,unresolved:0,liveLimits:{cex:2,dex:1}};
+const state={running:false,timer:null,scanInFlight:false,scanRequested:false,cex:[],dex:[],positions:[],history:[],audit:[],logs:[],balance:DEFAULT_BALANCE,initial:DEFAULT_BALANCE,lastScan:0,recovered:0,unresolved:0,liveLimits:{cex:2,dex:1},tradeLimits:{cex:50,dex:10},btcTrend:{direction:"UNKNOWN",price:0,ema20:0,ema50:0,updated:0}};
 let auditRenderQueued=false;
 function scheduleAuditRender(){if(auditRenderQueued)return;auditRenderQueued=true;requestAnimationFrame(()=>{auditRenderQueued=false;renderAudit()})}
 const agentNames=[
 ["Market Scout","Finds active markets and filters out inactive or unsuitable candidates."],
-["Quant Analyst","Scores momentum, price change and short-term trend consistency."],
+["Quant Analyst","Runs experimental Strategy #05 EMA20/EMA50 trend checks with BTC alignment before a CEX paper entry."],
 ["Liquidity Analyst","Checks quote volume, liquidity depth proxies and abnormal activity."],
 ["Intelligence Analyst","Flags suspicious listings, extreme moves and low-quality market data."],
 ["Bull Researcher","Builds the strongest evidence supporting a potential entry."],
@@ -145,7 +168,7 @@ function auditEvent(type,p,details={}){
  state.audit.unshift(ev);if(state.audit.length>2000){for(let i=state.audit.length-1;i>=0&&state.audit.length>2000;i--){if(!["POSITION_OPENED","POSITION_IMPORTED","PARTIAL_CLOSE","POSITION_CLOSED","POSITION_CANCELLED","POSITION_RECOVERED"].includes(state.audit[i].type))state.audit.splice(i,1);}}
  scheduleAuditRender();return ev;
 }
-function persist(){try{const payload={positions:state.positions,history:state.history,audit:state.audit,balance:state.balance,initial:state.initial,configVersion:3};localStorage.setItem("aati_state_v1",JSON.stringify(payload));localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(e){log("CRITICAL: persistence failed; audit/account data may not survive reload: "+e.message);auditEvent("PERSISTENCE_FAILED",null,{message:e.message});try{localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(_){}}scheduleAuditRender();}
+function persist(){try{const payload={positions:state.positions,history:state.history,audit:state.audit,balance:state.balance,initial:state.initial,tradeLimits:state.tradeLimits,configVersion:4};localStorage.setItem("aati_state_v1",JSON.stringify(payload));localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(e){log("CRITICAL: persistence failed; audit/account data may not survive reload: "+e.message);auditEvent("PERSISTENCE_FAILED",null,{message:e.message});try{localStorage.setItem("aati_audit_v1",JSON.stringify(state.audit))}catch(_){}}scheduleAuditRender();}
 function restore(){
  try{
   const x=JSON.parse(localStorage.getItem("aati_state_v1")||"null");
@@ -153,7 +176,7 @@ function restore(){
   state.audit=Array.isArray(x?.audit)?x.audit:(Array.isArray(savedAudit)?savedAudit:[]);
   if(x){
    state.positions=Array.isArray(x.positions)?x.positions.map(p=>({...p,id:p.id||("AATI-RESTORED-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)),originalQty:Number(p.originalQty)||Number(p.qty)||0,investedRemaining:Number.isFinite(Number(p.investedRemaining))?Number(p.investedRemaining):Number(p.invested)||0,highestPrice:Number(p.highestPrice)||Number(p.entry)||0,trailingActive:!!p.trailingActive,trailPct:Number(p.trailPct)||(p.venue==="DEX"?5:2),tpPercents:Array.isArray(p.tpPercents)?p.tpPercents:(p.venue==="DEX"?[5,10,15]:[2,4,6]),tpStage:Number(p.tpStage)||0,realizedPnl:Number(p.realizedPnl)||0})):[];
-   state.history=Array.isArray(x.history)?x.history:[];state.balance=Number.isFinite(Number(x.balance))?Number(x.balance):DEFAULT_BALANCE;state.initial=Number.isFinite(Number(x.initial))?Number(x.initial):DEFAULT_BALANCE;
+   state.history=Array.isArray(x.history)?x.history:[];if(x.tradeLimits&&Number(x.tradeLimits.cex)>=1&&Number(x.tradeLimits.dex)>=1)state.tradeLimits={cex:Number(x.tradeLimits.cex),dex:Number(x.tradeLimits.dex)};state.balance=Number.isFinite(Number(x.balance))?Number(x.balance):DEFAULT_BALANCE;state.initial=Number.isFinite(Number(x.initial))?Number(x.initial):DEFAULT_BALANCE;
    if(Number(x.configVersion||1)<2&&state.initial<DEFAULT_BALANCE){const topUp=DEFAULT_BALANCE-state.initial;state.balance+=topUp;state.initial=DEFAULT_BALANCE;log("Paper test account topped up to $10,000; existing paper positions and history preserved.");}
   }
   const knownOpened=new Set(state.audit.filter(e=>["POSITION_OPENED","POSITION_IMPORTED"].includes(e.type)).map(e=>e.positionId));
@@ -173,6 +196,28 @@ function restore(){
 function money(n){return "$"+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4})}
 function pct(n){return (Number(n)||0).toFixed(2)+"%"}
 function renderAgents(){ $("agentsList").innerHTML=agentNames.map((a,i)=>`<div class="agent"><b>${i+1}. ${a[0]}</b><p>${a[1]}</p></div>`).join("")}
+function ema(values,period){
+ if(!Array.isArray(values)||values.length<period)return NaN;
+ const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);
+ return v;
+}
+function trendFromBars(bars){
+ const closes=bars.map(x=>Number(x[4])).filter(x=>Number.isFinite(x)&&x>0);
+ if(closes.length<55)throw new Error("Not enough candles to calculate BTC trend.");
+ const e20=ema(closes,20),e50=ema(closes,50),prev20=ema(closes.slice(0,-3),20),last=closes[closes.length-1];
+ const up=last>e20&&e20>e50&&e20>prev20;
+ const down=last<e20&&e20<e50&&e20<prev20;
+ return {direction:up?"BULLISH":down?"BEARISH":"NEUTRAL",price:last,ema20:e20,ema50:e50,updated:Date.now()};
+}
+async function refreshBtcTrend(interval="1h"){
+ const r=await binancePublicFetch("/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=100");
+ if(!r.ok)throw new Error("BTC trend request HTTP "+r.status);
+ state.btcTrend=trendFromBars(await r.json());
+ const t=state.btcTrend;
+ $("btcTrendStatus").innerHTML="BTC alignment: <b class='"+(t.direction==="BULLISH"?"good":t.direction==="BEARISH"?"bad":"warn")+"'>"+t.direction+"</b> · Price "+t.price.toFixed(2)+" · EMA20 "+t.ema20.toFixed(2)+" · EMA50 "+t.ema50.toFixed(2)+" · "+new Date(t.updated).toLocaleTimeString();
+ return t;
+}
 function scoreCex(t){
  const ch=Number(t.priceChangePercent)||0, vol=Number(t.quoteVolume)||0, count=Number(t.count)||0;
  const momentum=Math.max(0,Math.min(35, ch*2.2+12));
@@ -180,16 +225,41 @@ function scoreCex(t){
  const activity=Math.max(0,Math.min(15,Math.log10(Math.max(count,1))*3.5-5));
  const reversal=ch>18?18:ch>12?10:ch<0?12:0;
  const score=Math.max(0,Math.min(100,35+momentum+liquidity+activity-reversal));
- const decision=score>=Number($("minScore").value)&&ch>0&&ch<15&&vol>=1000000?"BUY":"WAIT";
- return {...t,score,decision,reason:ch>18?"Pump extension risk":vol<1000000?"Insufficient quote volume":ch<0?"Negative momentum":"Score / risk filter"};
+ const btc=state.btcTrend.direction;
+ const assetTrend=Number(t.lastPrice)>0&&Number(t.priceChangePercent)>0&&ch<15;
+ const btcAligned=btc==="BULLISH";
+ const strategy05=score>=Number($("minScore").value)&&assetTrend&&vol>=1000000&&btcAligned;
+ const decision=strategy05?"BUY":"WAIT";
+ const reason=btc!=="BULLISH"?"BTC alignment "+btc:ch>18?"Pump extension risk":vol<1000000?"Insufficient quote volume":ch<=0?"Negative momentum":"Strategy #05 / risk filter";
+ return {...t,score,decision,reason,strategy:"05",btcAligned};
+}
+async function applyStrategy05Trend(){
+ const btcAligned=state.btcTrend.direction==="BULLISH";
+ const candidates=state.cex.filter(x=>Number(x.priceChangePercent)>0&&Number(x.priceChangePercent)<15&&Number(x.quoteVolume)>=1000000&&x.score>=Number($("minScore").value)).slice(0,10);
+ const results=await mapLimit(candidates,2,async t=>{
+  const r=await binancePublicFetch("/api/v3/klines?symbol="+encodeURIComponent(t.symbol)+"&interval=1h&limit=80");
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return {symbol:t.symbol,trend:trendFromBars(await r.json()).direction};
+ });
+ const bySymbol=new Map(results.filter(Boolean).map(x=>[x.symbol,x.trend]));
+ for(const t of state.cex){
+  t.strategyTrend=bySymbol.get(t.symbol)||"UNVERIFIED";
+  t.strategy05=btcAligned&&t.strategyTrend==="BULLISH";
+  t.decision=t.strategy05?"BUY":"WAIT";
+  if(!btcAligned)t.reason="BTC alignment "+state.btcTrend.direction;
+  else if(t.strategyTrend!=="BULLISH")t.reason="Asset 1h trend "+t.strategyTrend;
+  else t.reason="Strategy #05 trend + BTC aligned";
+ }
 }
 async function fetchCex(){
  $("cexState").textContent="Connecting…";
  try{
+  try{await refreshBtcTrend("1h");}catch(btcError){state.btcTrend.direction="UNKNOWN";$("btcTrendStatus").textContent="BTC alignment unavailable: "+btcError.message+" · CEX Strategy #05 entries blocked.";}
   const r=await binancePublicFetch("/api/v3/ticker/24hr");
   if(!r.ok)throw new Error("Binance HTTP "+r.status);
   const all=await r.json();
   state.cex=all.filter(x=>x.symbol.endsWith("USDT")&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).map(scoreCex).sort((a,b)=>b.score-a.score).slice(0,30);
+  await applyStrategy05Trend();
   $("cexState").textContent="Connected";$("cexState").className="good";
   log("CEX scan received "+all.length+" Binance ticker records.");
  }catch(e){$("cexState").textContent="Unavailable";$("cexState").className="bad";log("CEX connection failed: "+e.message)}
@@ -197,7 +267,7 @@ async function fetchCex(){
 }
 function renderCex(){
  if(!state.cex.length){$("cexTable").textContent="No CEX data yet. Check connection and retry.";return}
- $("cexTable").innerHTML=`<table><thead><tr><th>Pair</th><th class="num">24h</th><th class="num">Score</th><th>Decision</th></tr></thead><tbody>${state.cex.slice(0,20).map(t=>`<tr><td>${safe(t.symbol)}</td><td class="num ${t.priceChangePercent>=0?"good":"bad"}">${pct(t.priceChangePercent)}</td><td class="num">${t.score.toFixed(0)}</td><td class="${t.decision==="BUY"?"good":"muted"}">${t.decision}</td></tr>`).join("")}</tbody></table>`;
+ $("cexTable").innerHTML=`<table><thead><tr><th>Pair</th><th class="num">24h</th><th class="num">Score</th><th>Strategy #05</th></tr></thead><tbody>${state.cex.slice(0,20).map(t=>`<tr><td>${safe(t.symbol)}</td><td class="num ${t.priceChangePercent>=0?"good":"bad"}">${pct(t.priceChangePercent)}</td><td class="num">${t.score.toFixed(0)}</td><td class="${t.decision==="BUY"?"good":"muted"}">${t.decision}${t.strategyTrend?" · "+t.strategyTrend:""}</td></tr>`).join("")}</tbody></table>`;
 }
 async function mapLimit(items,limit,worker){const out=new Array(items.length);let next=0;async function run(){while(true){const i=next++;if(i>=items.length)return;try{out[i]=await worker(items[i],i)}catch(_){out[i]=null}}}await Promise.all(Array.from({length:Math.min(limit,items.length)},run));return out}
 async function fetchDex(){
@@ -207,7 +277,7 @@ async function fetchDex(){
   if(!r.ok)throw new Error("DexScreener HTTP "+r.status);
   const profiles=await r.json();
   const picks=(Array.isArray(profiles)?profiles:[]).slice(0,12);
-  const pairs=await mapLimit(picks,4,async p=>{
+  const pairs=await mapLimit(picks,2,async p=>{
    try{const q=await aatiFetch("https://api.dexscreener.com/token-pairs/v1/"+encodeURIComponent(p.chainId)+"/"+encodeURIComponent(p.tokenAddress));if(!q.ok)return null;const a=await q.json();return Array.isArray(a)?a.sort((x,y)=>(Number(y.liquidity?.usd)||0)-(Number(x.liquidity?.usd)||0))[0]:null}catch(e){return null}
   });
   state.dex=pairs.filter(Boolean).map(p=>{
@@ -229,6 +299,8 @@ function riskCheck(item,venue){
  if(item.score<min)return "Below confidence threshold";
  const positionKey=venue+":"+(venue==="DEX"?(item.pair||item.symbol):item.symbol);
  if(state.positions.some(p=>p.key===positionKey||(p.venue===venue&&p.symbol===item.symbol&&(!p.pair||p.pair===(item.pair||"")))))return "Position already open";
+ if(venue==="CEX"&&state.btcTrend.direction!=="BULLISH")return "BTC trend alignment veto: "+state.btcTrend.direction;
+ if(venue==="CEX"&&item.strategy05!==true)return "Strategy #05 EMA trend confirmation missing";
  if(venue==="CEX"&&Number(item.quoteVolume)<1000000)return "CEX volume below safety floor";
  if(venue==="DEX"&&Number(item.liq)<50000)return "DEX liquidity below safety floor";
  return "";
@@ -241,7 +313,7 @@ function maybeEnter(){
   if(!Number.isFinite(x.price)||x.price<=0){auditEvent("ENTRY_REJECTED",null,{venue:x.venue,symbol:x.symbol,reason:"Invalid entry price",score:x.score});continue;}
   const available=state.balance;
   const riskPct=Math.max(.25,Math.min(5,Number($("riskPct").value)||1));
-  const allocation=x.venue==="DEX"?Math.min(10,available):Math.min(50,available*.2,available*riskPct/100*4);
+  const allocation=x.venue==="DEX"?Math.min(state.tradeLimits.dex,available):Math.min(state.tradeLimits.cex,available*.2,available*riskPct/100*4);
   if(!Number.isFinite(allocation)||allocation<1){fundsBlocked++;auditEvent("ENTRY_REJECTED",null,{venue:x.venue,symbol:x.symbol,reason:"Insufficient available paper funds",score:x.score});continue;}
   const stopPct=x.venue==="DEX"?8:3.5;
   const tpPercents=x.venue==="DEX"?[5,10,15]:[2,4,6];
@@ -356,19 +428,84 @@ window.__novaPauseForBackground=()=>{
  finishHandoff();
 };
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".pill").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active")}));
-$("scanBtn").onclick=scan;$("autoBtn").onclick=start;$("pauseBtn").onclick=pause;
+$("savePaperLimitsBtn").onclick=savePaperLimits;$("runResearchBtn").onclick=runResearchBacktest;$("scanBtn").onclick=scan;$("autoBtn").onclick=start;$("pauseBtn").onclick=pause;
 $("resetBtn").onclick=()=>{if(!confirm("Reset all paper positions, history and balance?"))return;pause();state.positions.forEach(p=>auditEvent("POSITION_CANCELLED",p,{reason:"User reset paper account"}));state.positions=[];state.history=[];state.balance=Math.max(10,Number($("starting").value)||DEFAULT_BALANCE);state.initial=state.balance;persist();renderStats();renderPositions();log("Paper account reset.")};
 $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),balance:state.balance,positions:state.positions,history:state.history,logs:state.logs},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="AATI-paper-report.json";a.click();URL.revokeObjectURL(a.href)};
 $("reconcileBtn").onclick=reconcilePositions;
 $("exportAuditBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),audit:state.audit,positions:state.positions,history:state.history},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="AATI-position-lifecycle-audit.json";a.click();URL.revokeObjectURL(a.href)};
 $("starting").onchange=()=>{if(!state.positions.length){state.balance=Math.max(10,Number($("starting").value)||DEFAULT_BALANCE);state.initial=state.balance;persist();renderStats()}};
+function renderPaperLimits(){
+ $("paperCexLimit").value=Number(state.tradeLimits.cex).toFixed(2);
+ $("paperDexLimit").value=Number(state.tradeLimits.dex).toFixed(2);
+}
+function savePaperLimits(){
+ const c=Number($("paperCexLimit").value),d=Number($("paperDexLimit").value);
+ if(!Number.isFinite(c)||!Number.isFinite(d)||c<1||d<1||c>10000||d>10000){$("paperLimitsStatus").textContent="Enter CEX and DEX limits between $1 and $10,000.";return;}
+ if(!confirm("Save paper per-trade limits?\\nCEX: $"+c.toFixed(2)+"\\nDEX: $"+d.toFixed(2)+"\\nInitial paper budget remains unchanged."))return;
+ state.tradeLimits={cex:Math.round(c*100)/100,dex:Math.round(d*100)/100};persist();renderPaperLimits();
+ $("paperLimitsStatus").innerHTML='<span class="good">Paper limits saved.</span> CEX $'+state.tradeLimits.cex.toFixed(2)+' · DEX $'+state.tradeLimits.dex.toFixed(2);
+ log("Paper per-trade limits updated: CEX $"+state.tradeLimits.cex.toFixed(2)+", DEX $"+state.tradeLimits.dex.toFixed(2)+".");
+}
+function backtestSegment(assetBars,btcBars,start,end,feePct,slipPct){
+ const n=Math.min(assetBars.length,btcBars.length),trades=[];let inTrade=false,entry=0,entryTime=0,equity=1,peak=1,maxDD=0;
+ const assetCloses=assetBars.map(x=>Number(x[4])),btcCloses=btcBars.map(x=>Number(x[4]));
+ const cost=(feePct+slipPct)/100;
+ for(let i=Math.max(start,55);i<Math.min(end,n);i++){
+  const a=assetCloses.slice(0,i+1),b=btcCloses.slice(0,i+1);
+  const a20=ema(a,20),a50=ema(a,50),b20=ema(b,20),b50=ema(b,50);
+  const aligned=btcCloses[i]>b20&&b20>b50;
+  const entrySignal=assetCloses[i]>a20&&a20>a50&&aligned;
+  const exitSignal=assetCloses[i]<a20||!aligned;
+  if(!inTrade&&entrySignal){entry=assetCloses[i]*(1+cost);entryTime=Number(assetBars[i][0]);inTrade=true;}
+  else if(inTrade&&exitSignal){
+   const exit=assetCloses[i]*(1-cost),ret=exit/entry-1;
+   equity*=1+ret;trades.push({entryTime,exitTime:Number(assetBars[i][0]),returnPct:ret*100});
+   inTrade=false;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,(peak-equity)/peak);
+  }
+ }
+ if(inTrade&&end>start){const i=Math.min(end,n)-1,exit=assetCloses[i]*(1-cost),ret=exit/entry-1;equity*=1+ret;trades.push({entryTime,exitTime:Number(assetBars[i][0]),returnPct:ret*100});peak=Math.max(peak,equity);maxDD=Math.max(maxDD,(peak-equity)/peak);}
+ const wins=trades.filter(t=>t.returnPct>0),losses=trades.filter(t=>t.returnPct<=0);
+ const grossWin=wins.reduce((s,t)=>s+t.returnPct,0),grossLoss=Math.abs(losses.reduce((s,t)=>s+t.returnPct,0));
+ return {trades,wins:wins.length,winRate:trades.length?100*wins.length/trades.length:0,netReturn:(equity-1)*100,profitFactor:grossLoss?grossWin/grossLoss:(grossWin?Infinity:0),maxDrawdown:maxDD*100};
+}
+async function runResearchBacktest(){
+ const btn=$("runResearchBtn"),status=$("researchStatus"),out=$("researchResults");
+ let symbol=$("researchSymbol").value.trim().toUpperCase(),interval=$("researchInterval").value;
+ if(!/^[A-Z0-9]{5,20}$/.test(symbol)){status.textContent="Enter a valid Binance Spot symbol.";return;}
+ const fee=Number($("researchFee").value),slip=Number($("researchSlip").value);
+ if(!Number.isFinite(fee)||!Number.isFinite(slip)||fee<0||slip<0||fee>1||slip>1){status.textContent="Fee and slippage must be between 0% and 1% per side.";return;}
+ btn.disabled=true;status.textContent="Downloading historical candles…";out.textContent="";
+ try{
+  const [ar,br]=await Promise.all([
+   binancePublicFetch("/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+interval+"&limit=1000"),
+   binancePublicFetch("/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=1000")
+  ]);
+  if(!ar.ok||!br.ok)throw new Error("Binance historical candles unavailable (asset HTTP "+ar.status+", BTC HTTP "+br.status+").");
+  const [asset,barsBtc]=await Promise.all([ar.json(),br.json()]);
+  if(!Array.isArray(asset)||!Array.isArray(barsBtc)||asset.length<100||barsBtc.length<100)throw new Error("Insufficient historical candle data.");
+  const n=Math.min(asset.length,barsBtc.length),split=Math.floor(n*.7);
+  const ins=backtestSegment(asset,barsBtc,0,split,fee,slip),oos=backtestSegment(asset,barsBtc,split,n,fee,slip);
+  const monthly={};for(const t of oos.trades){const k=new Date(t.exitTime).toISOString().slice(0,7);monthly[k]=(monthly[k]||1)*(1+t.returnPct/100);}
+  const months=Object.entries(monthly).sort((a,b)=>a[0].localeCompare(b[0]));
+  const fmt=x=>Number.isFinite(x)?x.toFixed(2):"n/a";
+  const monthRows=months.length?months.map(([m,v])=>"<tr><td>"+m+"</td><td class='"+(v>=1?"good":"bad")+"'>"+fmt((v-1)*100)+"%</td></tr>").join(""):"<tr><td colspan='2'>No completed out-of-sample trades.</td></tr>";
+  out.innerHTML='<div class="grid"><div class="stat"><small>In-sample trades</small><strong>'+ins.trades.length+'</strong></div><div class="stat"><small>In-sample net</small><strong>'+fmt(ins.netReturn)+'%</strong></div><div class="stat"><small>Out-of-sample trades</small><strong>'+oos.trades.length+'</strong></div><div class="stat"><small>Out-of-sample net</small><strong class="'+(oos.netReturn>=0?"good":"bad")+'">'+fmt(oos.netReturn)+'%</strong></div></div>'+
+  '<div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Metric</th><th>In-sample 70%</th><th>Out-of-sample 30%</th></tr></thead><tbody>'+
+  '<tr><td>Win rate</td><td>'+fmt(ins.winRate)+'%</td><td>'+fmt(oos.winRate)+'%</td></tr><tr><td>Profit factor</td><td>'+fmt(ins.profitFactor)+'</td><td>'+fmt(oos.profitFactor)+'</td></tr><tr><td>Max drawdown</td><td>'+fmt(ins.maxDrawdown)+'%</td><td>'+fmt(oos.maxDrawdown)+'%</td></tr><tr><td>Net return</td><td>'+fmt(ins.netReturn)+'%</td><td>'+fmt(oos.netReturn)+'%</td></tr></tbody></table></div>'+
+  '<h3 style="font-size:12px;margin:12px 0 5px">Out-of-sample monthly returns</h3><table><thead><tr><th>Month</th><th>Net return</th></tr></thead><tbody>'+monthRows+'</tbody></table>'+
+  '<p class="muted" style="font-size:10px">Data: Binance Spot '+symbol+' / BTCUSDT · '+interval+' candles · '+n+' aligned bars · 70/30 chronological split · '+fee+'% fee + '+slip+'% slippage per side. Model is a simplified research baseline, not a validated production strategy. Open positions at segment end are marked to market.</p>';
+  status.textContent="Backtest complete · "+new Date().toLocaleTimeString();log("Quant Lab backtest completed for "+symbol+" "+interval+": OOS "+fmt(oos.netReturn)+"%, "+oos.trades.length+" trades.");
+ }catch(e){status.textContent="Backtest failed: "+e.message;out.textContent="No result generated. Existing paper positions were not changed.";log("Quant Lab backtest failed: "+e.message);}
+ finally{btn.disabled=false;}
+}
+
 function clearEngineHistory(){
  const activeIds=new Set(state.positions.map(p=>p.id));
  const activeAudit=state.audit.filter(e=>!!e.positionId&&activeIds.has(e.positionId));
  const closedCount=state.history.length, oldAuditCount=state.audit.length-activeAudit.length, logCount=state.logs.length;
  const message="Clear completed PAPER trade history, old engine audit/log entries and temporary scan data?\n\n"+
   "This will remove: "+closedCount+" closed paper trades, "+oldAuditCount+" non-active audit events and "+logCount+" visible engine log lines.\n\n"+
-  "PRESERVED: "+state.positions.length+" open paper positions and their audit/recovery events, paper balance, risk settings, live trade limits and encrypted Binance credentials.\n\n"+
+  "PRESERVED: "+state.positions.length+" open paper positions and their audit/recovery events, paper balance, risk settings, paper/live trade limits and encrypted Binance credentials.\n\n"+
   "This does not delete anything from Binance or a DEX. Live execution is currently disabled.";
  if(!confirm(message))return;
  try{
@@ -430,13 +567,13 @@ function restoreLiveLimits(){
    for(let attempt=0;attempt<2;attempt++){
     try{
      const response=await new Promise((resolve,reject)=>{
-      const id="n"+(++nativeRequestSeq);const timeout=setTimeout(()=>{nativePending.delete(id);reject(new Error("Market-data request timed out"))},50000);
+      const id="n"+(++nativeRequestSeq);const timeout=setTimeout(()=>{nativePending.delete(id);reject(new Error("Market-data request timed out"))},15000);
       nativePending.set(id,{resolve,reject,timeout});
       try{window.AATIBridge.getJsonAsync(parsed.href,id)}catch(e){clearTimeout(timeout);nativePending.delete(id);reject(e)}
      });
-     if(response.status>=500&&attempt===0){await new Promise(r=>setTimeout(r,500));continue;}
+     if(response.status>=500&&attempt===0){await new Promise(r=>setTimeout(r,1200));continue;}
      return response;
-    }catch(e){lastError=e;if(attempt===0)await new Promise(r=>setTimeout(r,650));}
+    }catch(e){lastError=e;if(attempt===0)await new Promise(r=>setTimeout(r,1800));}
    }
    throw lastError||new Error("Native market-data request failed");
   }
@@ -556,7 +693,9 @@ function restoreLiveLimits(){
  $("binanceTestBtn").onclick=testBinanceReadOnly;
  $("saveLiveLimitsBtn").onclick=saveLiveLimits;
  $("clearBinanceBtn").onclick=()=>{if(window.AATIBridge&&window.AATIBridge.clearCredentials)window.AATIBridge.clearCredentials();$("binanceKey").value="";$("binanceSecret").value="";$("saveBinanceCredentials").checked=false;$("binanceAccountInfo").textContent="";$("orderStatusResult").textContent="";$("binancePreflightStatus").textContent="Credentials cleared from this page and encrypted device storage.";};
-restoreNativeCredentials();restoreLiveLimits();restore();if(!Number.isFinite(state.balance))state.balance=DEFAULT_BALANCE;$("starting").value=state.initial||DEFAULT_BALANCE;renderAgents();renderPositions();renderStats();renderAudit();log("NOVA Aegis booted in PAPER mode. Automatic market scanning is starting.");start();
+window.addEventListener("online",()=>{log("Network restored. Auto-scan will resume with cached state preserved.");if(!state.running)start();});
+window.addEventListener("offline",()=>log("Network unavailable. Last-known market data and paper positions are preserved."));
+restoreNativeCredentials();restoreLiveLimits();restore();renderPaperLimits();if(!Number.isFinite(state.balance))state.balance=DEFAULT_BALANCE;$("starting").value=state.initial||DEFAULT_BALANCE;renderAgents();renderPositions();renderStats();renderAudit();log("NOVA Aegis booted in PAPER mode. Automatic market scanning is starting.");start();
 })();
 </script>
 </body>

@@ -4,7 +4,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:allowBackup="false"
-        android:label="NOVA Aegis Background Test"
+        android:label="NOVA Aegis Quant"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <service android:name=".BackgroundEngineService" android:enabled="true" android:exported="false" />

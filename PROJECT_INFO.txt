@@ -1,9 +1,21 @@
-NOVA Aegis Android Background Test
+Project: NOVA Aegis Quant Intelligence — Android Edition
+Revision: 2.0-quant-paper
+Date: 2027-01-02
+Package: com.nova.aegis.quant.dualmode.v3
+Build type: Debug APK via GitHub Actions
+Minimum Android: API 23
+Compile/Target SDK: 35 / 28
 
-Separate-install package: com.nova.aegis.dualmode.background.v1
-Version: 1.1-background-paper-test (versionCode 2)
-Baseline source: NOVA Aegis Android Dual-Mode LiveBuild Stability Revision 2026-12-30
+Included:
+- Separate CEX and DEX paper engines.
+- Binance Spot Strategy #05 experimental EMA20/EMA50 trend following.
+- BTCUSDT 1-hour EMA20/EMA50 alignment gate for CEX entries.
+- Editable CEX and DEX paper per-trade maximums; starting paper budget remains separate.
+- Quant Research Lab with chronological 70/30 backtest, per-side fees/slippage, OOS metrics and monthly OOS returns.
+- Standalone Python research_lab companion using only Python standard library.
+- Background foreground-service continuity, local state persistence, lifecycle audit/recovery.
+- Lower-concurrency, bounded-timeout network requests and online auto-resume.
+- Custom NOVA shield launcher icon.
+- Binance read-only private account check; live execution is absent.
 
-Adds an Android foreground service with persistent notification and a headless WebView paper-engine owner while the dashboard is backgrounded. On return to the dashboard, the service is stopped and the visible WebView reloads the shared local-storage state. Market data remains public/read-only. Trading remains PAPER ONLY. No live orders, withdrawals, transfers, futures, margin or wallet signing are implemented.
-
-Important test limitations: Android/OEM force-stop, battery-management termination, reboot before service restart, network loss, and WebView/system process restrictions can still interrupt monitoring. This is a first foreground-service test, not a cloud always-on guarantee. Test with small paper exposure only and verify state/history after each background session.
+Do not treat research/backtest outputs as a performance guarantee. This project remains paper-only.
