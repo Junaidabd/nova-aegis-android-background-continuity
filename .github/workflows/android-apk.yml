@@ -5,10 +5,6 @@ on:
   push:
     branches: [ "main", "master" ]
 
-concurrency:
-  group: nova-aegis-quant-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -63,9 +59,7 @@ jobs:
         run: python3 research_lab/test_strategy05.py
 
       - name: Build debug APK
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

@@ -1,3 +1,6 @@
-Gradle launcher note:
-The included `gradlew` is a small self-bootstrapping shell launcher pinned to Gradle 8.11.1. It uses a Gradle executable supplied by the host, or downloads and unpacks the pinned Gradle distribution into the user's Gradle cache when necessary. It does not require gradle-wrapper.jar.
-On Windows, use Android Studio or install Gradle 8.11.1 and run `gradle :app:assembleDebug`.
+BUILD NOTE
+The GitHub Actions workflow provisions Gradle 8.11.1 and builds with the installed `gradle` command.
+This project ZIP intentionally does not depend on a gradle-wrapper.jar.
+For a local build, install Gradle 8.11.1 and Android SDK Platform 35, then run:
+  gradle :app:assembleDebug
+The APK is generated at app/build/outputs/apk/debug/app-debug.apk.
